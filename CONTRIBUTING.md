@@ -49,4 +49,6 @@
 
 ## 6. Cài đặt môi trường
 
+Cả nhóm dùng **Flutter 3.47.1 (stable)**, trùng với phiên bản cố định trong CI (`.github/workflows/ci.yml`). Muốn nâng phiên bản thì cả nhóm cùng nâng và sửa CI trong cùng một PR, vì bản mới có thể đổi luật lint (ví dụ Flutter 3.50 đánh dấu `package:flutter/material.dart` là deprecated).
+
 Hướng dẫn chi tiết (cài Flutter, `flutterfire configure`, chạy app) sẽ có trong `README.md` khi tạo project.

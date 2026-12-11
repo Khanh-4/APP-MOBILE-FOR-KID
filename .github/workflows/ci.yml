@@ -20,6 +20,8 @@ jobs:
         if: steps.project.outputs.exists == 'true'
         with:
           channel: stable
+          # Cố định để CI khớp máy dev; đổi cùng lúc với cả nhóm (xem CONTRIBUTING.md).
+          flutter-version: 3.47.1
           cache: true
 
       - name: Install dependencies
