@@ -1,2 +1,122 @@
-# APP-MOBILE-FOR-KID
-LẬP TRÌNH ỨNG DỤNG DI ĐỘNG FLUTTER
+# KidTime: quản lý thời gian dùng thiết bị của trẻ em
+
+Đồ án cuối kỳ môn **CMP177 – Lập trình trên thiết bị di động (Flutter)**.
+
+KidTime là một app Flutter có hai vai trò:
+
+- **Máy phụ huynh** (Android hoặc iPhone): xem con dùng máy bao lâu, đặt giới hạn, duyệt yêu cầu xin thêm giờ.
+- **Máy của con** (Android 8.0 trở lên): đếm thời gian dùng từng app, khoá app khi hết giờ, cho con xin thêm giờ và gửi SOS.
+
+Phía con chỉ hỗ trợ Android, vì muốn giới hạn thời gian dùng máy trên iOS (Screen Time API) thì phải được Apple cấp quyền riêng.
+
+## Nhóm
+
+| Thành viên | GitHub | Phụ trách |
+|---|---|---|
+| Cao Duy Quốc Khánh | [@Khanh-4](https://github.com/Khanh-4) | Máy của con, phần native Android (UsageStats, màn hình khoá) |
+| Lê Lương Đại Hợp | [@katosama0902-pixel](https://github.com/katosama0902-pixel) | Tài khoản, liên kết máy, luật, duyệt yêu cầu |
+| Nguyễn Bảo Trân | [@shingetsu194](https://github.com/shingetsu194) | Dashboard, thống kê, vị trí, thông báo |
+
+## Trạng thái hiện tại
+
+Project đang ở giai đoạn đầu. App chạy được và có giao diện, nhưng **chưa có backend**: mọi dữ liệu là dữ liệu mẫu (fake repository) nằm trong bộ nhớ.
+
+| Phần | Trạng thái |
+|---|---|
+| Màn hình chọn vai trò (phụ huynh / con) | Có giao diện |
+| Dashboard phụ huynh: danh sách con, tạm dừng máy | Có giao diện, dữ liệu mẫu |
+| Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
+| Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
+| Đăng nhập, liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
+| Đọc thời gian dùng app (UsageStats), khoá app thật | Chưa làm |
+| Thống kê, bản đồ vị trí, thông báo, PIN | Chưa làm |
+
+Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
+
+## Yêu cầu môi trường
+
+- **Flutter 3.47.1** (kênh stable, đi kèm Dart 3.13.1). CI dùng đúng phiên bản này. Bản mới hơn có thể báo cảnh báo khác khi chạy `flutter analyze`.
+- **Android Studio** có Android SDK, và một emulator hoặc điện thoại Android 8.0 (API 26) trở lên.
+- Chỉ build iOS khi có máy Mac cài Xcode, và chỉ dùng cho vai trò phụ huynh.
+
+Kiểm tra môi trường:
+
+```bash
+flutter --version   # phải là 3.47.1
+flutter doctor
+```
+
+## Cài đặt và chạy
+
+```bash
+git clone https://github.com/Khanh-4/APP-MOBILE-FOR-KID.git
+cd APP-MOBILE-FOR-KID
+flutter pub get
+flutter devices          # xem danh sách emulator / máy đang kết nối
+flutter run              # hoặc: flutter run -d <device-id>
+```
+
+Cũng có thể mở thư mục project bằng Android Studio, chọn thiết bị rồi bấm **Run**.
+
+Khi app mở lên:
+
+- Chọn **"Tôi là phụ huynh"** để xem dashboard.
+- Chọn **"Đây là máy của con"** để xem màn hình chính của con. Bấm vào một app trong danh sách để xem màn hình khoá.
+
+Hiện chưa cần tài khoản hay cấu hình gì thêm.
+
+> **Dùng WSL trên Windows:** đừng chạy `flutter pub get` trong WSL rồi mở project bằng Android Studio trên Windows. WSL ghi đường dẫn Linux vào `.dart_tool/package_config.json`, khiến Android Studio báo hàng trăm lỗi. Nếu lỡ chạy rồi, chạy lại `flutter pub get` bằng Flutter trên Windows là hết.
+
+## Kiểm tra code
+
+Chạy giống CI trước khi push:
+
+```bash
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+Một số lệnh khác:
+
+```bash
+flutter test test/features/child/child_home_screen_test.dart   # chạy một file test
+flutter test --coverage                                          # ghi ra coverage/lcov.info
+```
+
+## Công nghệ và cấu trúc
+
+- **Flutter** + **Provider**: dùng duy nhất Provider để quản lý state cho cả app.
+- **Repository pattern**: giao diện chỉ phụ thuộc vào interface. Hiện dùng bản giả (`Fake…Repository`); sau này sẽ thay bằng bản Firestore mà không phải sửa giao diện.
+- **Firebase** (Auth, Firestore): dự kiến, chưa tích hợp.
+
+```
+lib/
+  core/        # theme, route, widget dùng chung
+  data/        # model và repository
+  domain/      # logic thuần, ví dụ tính thời gian còn lại (Khánh)
+  features/    # mỗi thư mục do một người phụ trách
+    auth/  pairing/  rules/  requests/   # Hợp
+    child/                                # Khánh
+    dashboard/  reports/  location/  settings/  # Trân
+  native/      # cầu nối MethodChannel sang Kotlin (Khánh)
+test/          # cấu trúc giống lib/
+```
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [`docs/PLAN.md`](docs/PLAN.md) | Kế hoạch tổng: chức năng, phân công, lộ trình, kịch bản demo |
+| [`docs/01-requirements.md`](docs/01-requirements.md) | Yêu cầu chức năng và phi chức năng |
+| [`docs/02-architecture.md`](docs/02-architecture.md) | Kiến trúc, phân chia module |
+| [`docs/03-tech-stack.md`](docs/03-tech-stack.md) | Thư viện, quyền Android |
+| [`docs/04-data-model.md`](docs/04-data-model.md) | Cấu trúc Firestore, Security Rules |
+| [`docs/05-native-bridge.md`](docs/05-native-bridge.md) | Giao tiếp Kotlin ↔ Dart (MethodChannel) |
+| [`docs/06-screens.md`](docs/06-screens.md) | Danh sách màn hình |
+| [`docs/decisions.md`](docs/decisions.md) | Các quyết định kỹ thuật (ADR) |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Quy trình Git, cách đặt tên nhánh và commit |
+
+## Bảo mật
+
+Repo này để public, nên **không commit** API key, `google-services.json`, `GoogleService-Info.plist` hay token. Khi tích hợp Firebase, nhóm sẽ thêm hướng dẫn cấu hình và file `.env.example`.
