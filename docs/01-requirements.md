@@ -1,0 +1,54 @@
+# 01 – Yêu cầu (Requirements)
+
+> Bản nháp. Mỗi FR tương ứng một dòng trong bảng chức năng của báo cáo. Khi làm xong, cập nhật cột Trạng thái.
+
+## 1. Đối tượng sử dụng (Actors)
+
+| Actor | Mô tả | Thiết bị |
+|---|---|---|
+| Phụ huynh (Parent) | Có tài khoản, quản lý một hoặc nhiều con | Android hoặc iOS |
+| Trẻ em (Child) | Không cần tài khoản riêng; máy được liên kết với phụ huynh | Chỉ Android (API 26+) |
+| Hệ thống (System) | Firebase Auth + Firestore, service nền trên máy con | — |
+
+## 2. Yêu cầu chức năng (Functional Requirements)
+
+| Mã | Module | Yêu cầu | Vai trò | Ưu tiên | Người phụ trách | Trạng thái |
+|---|---|---|---|---|---|---|
+| FR-01 | Tài khoản | Phụ huynh đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu và Google; quên mật khẩu | PH | Must | Hợp | Chưa làm |
+| FR-02 | Tài khoản | Lần đầu mở app, chọn vai trò máy (Phụ huynh / Trẻ em); vai trò lưu cục bộ | Cả hai | Must | Hợp | Chưa làm |
+| FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Chưa làm |
+| FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Chưa làm |
+| FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Chưa làm |
+| FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Chưa làm |
+| FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Chưa làm |
+| FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Chưa làm |
+| FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Chưa làm |
+| FR-10 | Khóa | PH bấm "Tạm dừng" để khóa/mở toàn bộ máy con ngay lập tức | Cả hai | Must | Hợp + Khánh | Chưa làm |
+| FR-11 | Yêu cầu | Con gửi yêu cầu thêm 15/30/60 phút kèm lý do; PH duyệt/từ chối; kết quả áp dụng ngay | Cả hai | Must | Hợp + Khánh | Chưa làm |
+| FR-12 | Yêu cầu | App mới cài trên máy con bị khóa tới khi PH duyệt | Cả hai | Could | Hợp + Khánh | Chưa làm |
+| FR-13 | Vị trí | PH xem vị trí hiện tại của con trên bản đồ; tạo vùng an toàn (tâm + bán kính); nhận thông báo khi con vào/ra vùng | PH | Should | Trân | Chưa làm |
+| FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Chưa làm |
+| FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Chưa làm |
+| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 30 phút | PH | Must | Trân | Chưa làm |
+| FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | Chưa làm |
+
+Ưu tiên theo MoSCoW: **Must** (bắt buộc cho demo) → **Should** → **Could**. Báo cáo cần 8–15 dòng: có thể gộp FR-01/02 và FR-03/04 khi lập bảng.
+
+**Ngoài phạm vi:** lọc web, giám sát tin nhắn/mạng xã hội, máy con iOS, thay launcher, chống gỡ app.
+
+## 3. Yêu cầu phi chức năng (Non-functional Requirements)
+
+| Mã | Nhóm | Yêu cầu | Cách kiểm chứng |
+|---|---|---|---|
+| NFR-01 | Realtime | Thay đổi luật hoặc lệnh Tạm dừng có hiệu lực trên máy con ≤ 5 giây khi cả hai máy có mạng | Bấm giờ khi demo |
+| NFR-02 | Hiệu năng | Màn hình khóa hiện ≤ 2 giây sau khi con mở app bị chặn | Thử trên máy thật |
+| NFR-03 | Tin cậy | Service nền chạy liên tục ≥ 8 giờ không bị hệ điều hành dừng (sau khi đã tắt tối ưu pin) | Để máy qua đêm, kiểm tra `lastSeen` |
+| NFR-04 | Offline | Mất mạng: máy con vẫn áp luật đã cache và lưu usage cục bộ, đồng bộ lại khi có mạng | Bật chế độ máy bay |
+| NFR-05 | Pin | Service nền tiêu thụ ≤ 5% pin/ngày | Mục Pin trong Cài đặt Android |
+| NFR-06 | Bảo mật | Security Rules: PH chỉ đọc/ghi dữ liệu con mình; máy con chỉ ghi usage/requests/location của chính nó, không sửa luật | Firebase Emulator / Rules Playground |
+| NFR-07 | Bảo mật | Không có API key, `google-services.json`, mật khẩu trong repo | Kiểm tra trước mỗi PR |
+| NFR-08 | Quyền riêng tư | Chỉ thu thập dữ liệu cần thiết; giải thích lý do từng quyền; máy con luôn hiện thông báo "Đang được phụ huynh quản lý" | `07-permissions.md` |
+| NFR-09 | Khả dụng | Giao diện tiếng Việt; nút ≥ 48dp; màn hình khóa thân thiện với trẻ | Review UI |
+| NFR-10 | Tương thích | Máy con: Android 8.0 (API 26)+. Máy PH: Android 8.0+ / iOS 14+ | Thử trên máy của nhóm |
+| NFR-11 | Bảo trì | Một thư viện quản lý trạng thái; cấu trúc feature-first; `flutter analyze` sạch | CI |
+| NFR-12 | Kiểm thử | Rule engine (tính giờ còn lại, quyết định khóa) có unit test; CI chạy test mỗi PR | CI |

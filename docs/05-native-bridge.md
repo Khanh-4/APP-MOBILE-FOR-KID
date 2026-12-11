@@ -1,0 +1,39 @@
+# 05 – Hợp đồng Flutter ↔ Kotlin (Native bridge)
+
+> Bản nháp. Người phụ trách: Khánh. Chốt sớm để Hợp và Trân dùng bản giả (fake) trong lúc phần native chưa xong.
+
+## Kênh
+
+| Kênh | Loại | Tên |
+|---|---|---|
+| Lệnh | `MethodChannel` | `kidtime/control` |
+| Sự kiện từ native | `EventChannel` | `kidtime/events` |
+
+## Phương thức (`kidtime/control`)
+
+| Method | Tham số | Trả về | Mô tả |
+|---|---|---|---|
+| `getPermissionStatus` | — | `{usage, overlay, notifications, batteryIgnored: bool, location: "none"/"foreground"/"always"}` | FR-04 |
+| `openPermissionSettings` | `{type: "usage"/"overlay"/"battery"}` | `void` | Mở trang cài đặt tương ứng |
+| `getInstalledApps` | — | `[{packageName, appName, iconBase64, isSystem}]` | FR-07, FR-12 |
+| `getUsageToday` | — | `{totalMin, apps: {pkg: min}}` | FR-05 |
+| `getUsageRange` | `{from, to}` (`yyyy-MM-dd`) | `{date: {totalMin, apps}}` | Đồng bộ bù khi offline |
+| `startMonitoring` | `{childId}` | `void` | Bật foreground service |
+| `stopMonitoring` | `{pin}` | `bool` | Chỉ dừng khi PIN đúng |
+| `updateRules` | JSON như `rules/current` (`04-data-model.md`) + `paused` | `void` | Service cache luật và áp dụng ngay |
+
+## Sự kiện (`kidtime/events`)
+
+```json
+{"type": "lock_shown", "reason": "daily_limit|app_limit|blocked|schedule|paused|new_app", "packageName": "..."}
+{"type": "extra_time_requested", "minutes": 15, "reason": "Con làm bài tập"}
+{"type": "warning", "minutesLeft": 5}
+{"type": "app_installed", "packageName": "...", "appName": "..."}
+{"type": "usage_tick", "totalMin": 87}
+```
+
+## Quy tắc
+
+- Dữ liệu qua kênh chỉ là `Map`/`List` JSON đơn giản.
+- Rule engine Dart (`lib/domain/`) và Kotlin phải cho cùng kết quả: dùng chung bộ test case `test/domain/rule_cases.json`.
+- Phía Dart bọc kênh trong interface `NativeBridge` + `FakeNativeBridge` cho test, emulator và iOS.

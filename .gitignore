@@ -1,0 +1,11 @@
+# Tài liệu môn học (không đưa lên repo public)
+LAP TRINH UNG DUNG DI DONG FLUTTER/
+
+# Bí mật / cấu hình Firebase (không commit)
+.env
+google-services.json
+GoogleService-Info.plist
+lib/firebase_options.dart
+*.jks
+*.keystore
+key.properties
