@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kidtime/domain/daily_allowance.dart';
+import 'package:kidtime/features/child/child_home_screen.dart';
+import 'package:kidtime/features/child/child_today.dart';
+import 'package:kidtime/features/child/lock_screen.dart';
+
+void main() {
+  const today = ChildToday(
+    childName: 'An',
+    allowance: DailyAllowance(
+      limitMinutes: 120,
+      usedMinutes: 85,
+      apps: [
+        AppAllowance(appName: 'YouTube', usedMinutes: 45, limitMinutes: 45),
+        AppAllowance(appName: 'Minecraft', usedMinutes: 18, limitMinutes: 30),
+        AppAllowance(appName: 'Zalo', usedMinutes: 5),
+      ],
+    ),
+  );
+
+  Future<void> pumpHome(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: ChildHomeScreen(today: today)),
+    );
+  }
+
+  testWidgets('shows greeting, remaining minutes and limited apps only', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    expect(find.text('Chào An!'), findsOneWidget);
+    expect(find.text('35'), findsOneWidget);
+    expect(find.text('Hôm nay con được dùng 2 giờ'), findsOneWidget);
+    expect(find.text('hết giờ'), findsOneWidget);
+    expect(find.text("còn 12'"), findsOneWidget);
+    expect(find.text('Zalo'), findsNothing);
+  });
+
+  testWidgets('SOS button switches to the sent state', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text('SOS · Gọi bố mẹ ngay'));
+    await tester.pump();
+
+    expect(find.text('Đã gửi cảnh báo và vị trí cho bố mẹ'), findsOneWidget);
+  });
+
+  testWidgets('asking for more time opens the request form', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text('Xin bố mẹ thêm giờ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 phút'));
+    await tester.tap(find.text('Gửi cho bố mẹ'));
+    await tester.pump();
+
+    expect(find.text('Đã gửi! Đang chờ bố mẹ…'), findsOneWidget);
+    expect(find.textContaining('Thêm 30 phút'), findsOneWidget);
+  });
+
+  testWidgets('tapping an exhausted app opens its lock screen', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text('YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LockScreen), findsOneWidget);
+    expect(find.text('YouTube hết giờ rồi'), findsOneWidget);
+  });
+}
