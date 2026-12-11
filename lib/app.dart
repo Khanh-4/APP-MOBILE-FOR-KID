@@ -33,8 +33,8 @@ class KidTimeApp extends StatelessWidget {
       child: MaterialApp(
         title: 'KidTime',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
+        // Bản mẫu chỉ có giao diện sáng; màn hình máy con tự bọc AppTheme.child().
+        theme: AppTheme.parent(),
         initialRoute: AppRoutes.roleSelection,
         routes: {
           AppRoutes.roleSelection: (_) => const RoleSelectionScreen(),
