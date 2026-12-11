@@ -4,24 +4,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-This is the final-project repo for the university course **CMP177 – Lập trình trên thiết bị di động** (Mobile Programming, Flutter). As of this writing it contains **no app code yet**: only `README.md` and the course materials in `LAP TRINH UNG DUNG DI DONG FLUTTER/` (lecture PDFs Bài 1–8, the textbook, and the final-project briefs). **Topic:** an app for parents to manage children's screen time (one Flutter app, two roles: parent and child device; child side is Android-only because iOS Screen Time needs Apple entitlement approval). Team of 3. The full plan (features, module ownership, Firestore schema, timeline, risks, demo script) is in `docs/PLAN.md`. Design docs (drafts): `docs/01-requirements.md` (FR/NFR), `02-architecture.md`, `03-tech-stack.md` (incl. Android permissions), `04-data-model.md` (Firestore + rules), `05-native-bridge.md` (MethodChannel contract), `06-screens.md`, `decisions.md` (ADRs). Team workflow, commit convention and Definition of Done: `CONTRIBUTING.md`. Items marked **[CẦN CHỐT]** are not yet decided; don't treat them as final. Update this file once the Flutter project is scaffolded.
+This is the final-project repo for the university course **CMP177 – Lập trình trên thiết bị di động** (Mobile Programming, Flutter). The Flutter project is scaffolded (package `kidtime`, Android + iOS, Android `minSdk 26`) but contains only a skeleton: no Firebase yet, data comes from in-memory fakes. Course materials live in `LAP TRINH UNG DUNG DI DONG FLUTTER/` (gitignored: lecture PDFs Bài 1–8, the textbook, and the final-project briefs). **Topic:** an app for parents to manage children's screen time (one Flutter app, two roles: parent and child device; child side is Android-only because iOS Screen Time needs Apple entitlement approval). Team of 3. The full plan (features, module ownership, Firestore schema, timeline, risks, demo script) is in `docs/PLAN.md`. Design docs (drafts): `docs/01-requirements.md` (FR/NFR), `02-architecture.md`, `03-tech-stack.md` (incl. Android permissions), `04-data-model.md` (Firestore + rules), `05-native-bridge.md` (MethodChannel contract), `06-screens.md`, `decisions.md` (ADRs). Team workflow, commit convention and Definition of Done: `CONTRIBUTING.md`. Items marked **[CẦN CHỐT]** are not yet decided; don't treat them as final.
 
-Course materials are in Vietnamese; the team works in Vietnamese. Some PDF filenames use Vietnamese characters that the Read tool may fail to resolve (Unicode normalization). If so, copy the file with a shell glob (e.g. `cp *VIDEO*.pdf <scratchpad>/`) and read the copy.
+Course materials are in Vietnamese; the team works in Vietnamese. Some PDF filenames use Vietnamese characters that the Read tool may fail to resolve (Unicode normalization). If so, copy the file with a shell glob (e.g. `cp *VIDEO*.pdf <scratchpad>/`) and read the copy. `README.md` is still a stub; the course requires run instructions there before submission.
+
+## Code architecture
+
+Feature-first layout; each folder has one owner (table in `docs/02-architecture.md` §3, enforced for review by `.github/CODEOWNERS`). The pattern every feature follows, shown end-to-end by the dashboard sample:
+
+- `lib/data/repositories/*_repository.dart`: an `abstract interface class` exposing `Stream`s (to mirror Firestore `snapshots()`) and `Future` commands. `Fake*Repository` is the in-memory implementation used now and in tests; a Firestore implementation will replace it later without touching UI.
+- `lib/features/<feature>/*_provider.dart`: a `ChangeNotifier` that subscribes to the repository stream and exposes `isLoading` / `errorMessage` / data. Provider is the only state-management library (ADR-004).
+- `lib/app.dart` is the single composition root: it receives repositories from `main.dart` and registers all providers with `MultiProvider`. Swap fakes for real repositories only in `main.dart`.
+- Models in `lib/data/models/` are immutable (`copyWith`, value equality) and follow field names in `docs/04-data-model.md`.
+- Navigation: `Navigator` named routes in `lib/core/routes.dart` (go_router still [CẦN CHỐT]). Theme: `lib/core/theme/app_theme.dart`.
+- Until auth (FR-01) exists, `app.dart` passes `FakeChildRepository.demoParentUid` as the signed-in parent.
+- The SDK constraint is `^3.13`, so the code uses newer Dart syntax such as private named initializing formals (`required this._repository`, passed as `repository:`) and `abstract interface class`.
+- Empty folders with `.gitkeep` mark modules not started yet. `test/` mirrors `lib/`; mock with `mocktail`.
+
+CI (`.github/workflows/ci.yml`) runs `dart format --set-exit-if-changed`, `flutter analyze` and `flutter test` on every PR; job `analyze-and-test` is a required check on protected `main`.
 
 ## Toolchain
 
 Flutter SDK is installed at `/home/khanh/development/flutter` (on PATH). Environment is WSL2 on a Windows drive (`/mnt/d`), so file I/O and `flutter` commands are slower than on the Linux filesystem.
 
-Standard commands once a Flutter project exists:
+Commands (package name `kidtime`; Git workflow, branch naming and commit format are in `CONTRIBUTING.md`):
 
 ```bash
 flutter pub get
-flutter analyze
-flutter test                                   # all tests
-flutter test test/path/to/file_test.dart       # single file
-flutter test --plain-name "test description"   # single test by name
 flutter run
+flutter test                                       # all tests
+flutter test test/path/to/file_test.dart           # single file
+flutter test --plain-name "test description"       # single test by name
+flutter test --coverage                            # writes coverage/lcov.info
+flutter analyze
 dart format .
+# Same checks as CI; run before pushing:
+dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test
 ```
 
 ## Hard constraints from the course (these affect grading)
