@@ -1,0 +1,33 @@
+# Người review mặc định theo module (xem docs/02-architecture.md, docs/PLAN.md).
+# Dòng khớp SAU CÙNG sẽ được áp dụng.
+# Khánh: @Khanh-4 | Hợp: @katosama0902-pixel | Trân: @shingetsu194
+
+# Mặc định: trưởng nhóm
+*                                   @Khanh-4
+
+# Khánh – native, rule engine, phía máy con
+/lib/domain/                        @Khanh-4
+/lib/native/                        @Khanh-4
+/lib/features/child/                @Khanh-4
+/android/                           @Khanh-4
+/test/domain/                       @Khanh-4
+
+# Hợp – auth, liên kết, luật, yêu cầu, dữ liệu Firestore
+/lib/data/                          @katosama0902-pixel
+/lib/features/auth/                 @katosama0902-pixel
+/lib/features/pairing/              @katosama0902-pixel
+/lib/features/rules/                @katosama0902-pixel
+/lib/features/requests/             @katosama0902-pixel
+/firestore.rules                    @katosama0902-pixel
+/docs/04-data-model.md              @katosama0902-pixel
+
+# Trân – dashboard, báo cáo, vị trí, cài đặt, giao diện chung
+/lib/core/                          @shingetsu194
+/lib/features/dashboard/            @shingetsu194
+/lib/features/reports/              @shingetsu194
+/lib/features/location/             @shingetsu194
+/lib/features/settings/             @shingetsu194
+/docs/06-screens.md                 @shingetsu194
+
+# Cấu hình repo và CI
+/.github/                           @Khanh-4
