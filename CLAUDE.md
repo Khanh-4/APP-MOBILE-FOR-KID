@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository status
+
+This is the final-project repo for the university course **CMP177 – Lập trình trên thiết bị di động** (Mobile Programming, Flutter). As of this writing it contains **no app code yet**: only `README.md` and the course materials in `LAP TRINH UNG DUNG DI DONG FLUTTER/` (lecture PDFs Bài 1–8, the textbook, and the final-project briefs). **Topic:** an app for parents to manage children's screen time (one Flutter app, two roles: parent and child device; child side is Android-only because iOS Screen Time needs Apple entitlement approval). Team of 3. The full plan (features, module ownership, Firestore schema, timeline, risks, demo script) is in `docs/PLAN.md`. Items marked **[CẦN CHỐT]** there are not yet decided; don't treat them as final. Update this file once the Flutter project is scaffolded.
+
+Course materials are in Vietnamese; the team works in Vietnamese. Some PDF filenames use Vietnamese characters that the Read tool may fail to resolve (Unicode normalization). If so, copy the file with a shell glob (e.g. `cp *VIDEO*.pdf <scratchpad>/`) and read the copy.
+
+## Toolchain
+
+Flutter SDK is installed at `/home/khanh/development/flutter` (on PATH). Environment is WSL2 on a Windows drive (`/mnt/d`), so file I/O and `flutter` commands are slower than on the Linux filesystem.
+
+Standard commands once a Flutter project exists:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test                                   # all tests
+flutter test test/path/to/file_test.dart       # single file
+flutter test --plain-name "test description"   # single test by name
+flutter run
+dart format .
+```
+
+## Hard constraints from the course (these affect grading)
+
+Grading: 5 pts demo video, 1 pt Git, 1 pt report, 3 pts offline oral exam (vấn đáp).
+
+- **Flutter is mandatory** for the frontend. Backend is expected to be Firebase or Supabase (the lectures in Bài 6 include sample apps: a Firestore chat and a "Mini Trello" on Supabase). A custom REST API (Spring Boot/.NET) is allowed but not recommended.
+- **Use exactly one state-management approach** (Provider, BLoC, or GetX, as taught in Bài 7) consistently across the whole app. Examiners ask about it in the oral exam.
+- **Modular by owner:** structure the app as ~4–5 independent feature modules so each team member owns one, commits to it, and can explain it in the oral exam. Avoid cross-module coupling that forces one person to touch everyone's code.
+- **Git history is graded:** the repo must be public (or the lecturer must have access), show steady commits from every member over ≥ 3 weeks counted from the last class session, and include a README with run instructions.
+- **No secrets in the repo:** API keys, `google-services.json`, `GoogleService-Info.plist`, payment keys, and tokens stay out of Git. Provide `.env.example` and setup instructions instead. Call AI models through a backend proxy (e.g. Firebase AI Logic / `firebase_ai`), never with an API key embedded in the app.
+- **Demo-driven scope:** the video is ≤ 10 min (about 7–7.5 min of live demo). It needs 1–2 standout features beyond CRUD/login (realtime, maps, camera, AI, push notifications), real data from the backend, and one complete end-to-end flow. Seed demo accounts and sample data. Never show credentials on screen.
+- **Report needs 8–15 features**, each with a screenshot and description, and each marked done or unfinished honestly. Don't present unfinished features as working.
+
+The full requirements are in `LAP TRINH UNG DUNG DI DONG FLUTTER/`: `Gợi ý đề tài đồ án CMP177.pdf` (topic options with suggested packages and module splits), `YÊU CẦU NỘP BÁO CÁO ĐỒ ÁN CUỐI KỲ.pdf` (report format), and `HƯỚNG DẪN QUAY VIDEO BÁO CÁO ĐỒ ÁN.pdf` (video and Git rules).
