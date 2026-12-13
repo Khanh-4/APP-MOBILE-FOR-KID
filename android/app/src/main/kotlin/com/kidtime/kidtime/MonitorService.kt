@@ -134,24 +134,31 @@ class MonitorService : Service() {
      * vào [MonitorPrefs.permissionLostAt] để sau này báo cho phụ huynh.
      */
     private fun checkPermissions(hasUsage: Boolean, hasOverlay: Boolean) {
+        // Khoá ổn định ("usage", "overlay") cho nhật ký; tên tiếng Việt cho thông báo.
         val missing = buildList {
-            if (!hasUsage) add(getString(R.string.permission_usage_name))
-            if (!hasOverlay) add(getString(R.string.permission_overlay_name))
+            if (!hasUsage) add("usage")
+            if (!hasOverlay) add("overlay")
         }
         if (missing == missingShown) return
         missingShown = missing
+        val now = System.currentTimeMillis()
         if (missing.isEmpty()) {
             prefs.permissionLostAt = 0L
+            prefs.recordPermissionRestored(now)
             notificationManager().cancel(PERMISSION_NOTIFICATION_ID)
             lastUsageAt = 0L // tick sau đo lại và trả thông báo cố định về số phút
             return
         }
-        if (prefs.permissionLostAt == 0L) prefs.permissionLostAt = System.currentTimeMillis()
+        if (prefs.permissionLostAt == 0L) prefs.permissionLostAt = now
+        prefs.recordPermissionLost(now, missing)
+        val names = missing.map {
+            getString(if (it == "usage") R.string.permission_usage_name else R.string.permission_overlay_name)
+        }
         if (!hasUsage) updateNotification(getString(R.string.monitor_needs_permission))
         val notification = Notification.Builder(this, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_monitor)
             .setContentTitle(getString(R.string.permission_lost_title))
-            .setContentText(getString(R.string.permission_lost_text, missing.joinToString(", ")))
+            .setContentText(getString(R.string.permission_lost_text, names.joinToString(", ")))
             .setContentIntent(openAppIntent())
             .setOngoing(true)
             .build()

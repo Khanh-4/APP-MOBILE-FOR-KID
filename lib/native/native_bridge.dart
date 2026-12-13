@@ -5,6 +5,8 @@
 /// emulator và iOS, nơi không có UsageStats.
 library;
 
+import 'package:flutter/foundation.dart';
+
 /// Trang cài đặt hệ thống mà người dùng phải tự bật quyền.
 enum PermissionType { usage, overlay, notifications, battery }
 
@@ -117,6 +119,49 @@ class UsageToday {
 }
 
 /// Trạng thái foreground service giám sát trên máy con (`getMonitoringStatus`).
+/// Một lần máy con thiếu quyền bắt buộc (con tắt trong Cài đặt), chưa báo
+/// cho phụ huynh. [restoredAt] null khi vẫn đang thiếu.
+@immutable
+class PermissionIncident {
+  const PermissionIncident({
+    required this.lostAt,
+    this.restoredAt,
+    this.missing = const [],
+  });
+
+  factory PermissionIncident.fromMap(Map<Object?, Object?> map) {
+    final restored = (map['restoredAt'] as num?)?.toInt() ?? 0;
+    return PermissionIncident(
+      lostAt: DateTime.fromMillisecondsSinceEpoch(
+        (map['lostAt'] as num?)?.toInt() ?? 0,
+      ),
+      restoredAt: restored > 0
+          ? DateTime.fromMillisecondsSinceEpoch(restored)
+          : null,
+      missing: [
+        for (final m in (map['missing'] as List<Object?>?) ?? const [])
+          m as String,
+      ],
+    );
+  }
+
+  final DateTime lostAt;
+  final DateTime? restoredAt;
+
+  /// `"usage"` và/hoặc `"overlay"`.
+  final List<String> missing;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PermissionIncident &&
+      other.lostAt == lostAt &&
+      other.restoredAt == restoredAt &&
+      listEquals(other.missing, missing);
+
+  @override
+  int get hashCode => Object.hash(lostAt, restoredAt, Object.hashAll(missing));
+}
+
 class MonitoringStatus {
   const MonitoringStatus({
     required this.enabled,
@@ -125,6 +170,7 @@ class MonitoringStatus {
     this.lastTotalMinutes = 0,
     this.lastTickAt,
     this.permissionLostAt,
+    this.permissionIncidents = const [],
   });
 
   static const off = MonitoringStatus(enabled: false, running: false);
@@ -142,6 +188,11 @@ class MonitoringStatus {
       lastTotalMinutes: (map['lastTotalMin'] as num?)?.toInt() ?? 0,
       lastTickAt: time('lastTickAt'),
       permissionLostAt: time('permissionLostAt'),
+      permissionIncidents: [
+        for (final item
+            in (map['permissionIncidents'] as List<Object?>?) ?? const [])
+          PermissionIncident.fromMap(item! as Map<Object?, Object?>),
+      ],
     );
   }
 
@@ -162,6 +213,9 @@ class MonitoringStatus {
   /// đặt); `null` khi đủ quyền. Sẽ gửi lên Firestore để báo phụ huynh.
   final DateTime? permissionLostAt;
 
+  /// Các lần mất quyền chưa báo phụ huynh, kể cả lần con đã bật lại quyền.
+  final List<PermissionIncident> permissionIncidents;
+
   @override
   bool operator ==(Object other) =>
       other is MonitoringStatus &&
@@ -170,7 +224,8 @@ class MonitoringStatus {
       other.childId == childId &&
       other.lastTotalMinutes == lastTotalMinutes &&
       other.lastTickAt == lastTickAt &&
-      other.permissionLostAt == permissionLostAt;
+      other.permissionLostAt == permissionLostAt &&
+      listEquals(other.permissionIncidents, permissionIncidents);
 
   @override
   int get hashCode => Object.hash(
@@ -180,6 +235,7 @@ class MonitoringStatus {
     lastTotalMinutes,
     lastTickAt,
     permissionLostAt,
+    Object.hashAll(permissionIncidents),
   );
 }
 

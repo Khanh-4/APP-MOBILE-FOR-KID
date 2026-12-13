@@ -172,6 +172,40 @@ void main() {
     expect(status.permissionLostAt, DateTime.fromMillisecondsSinceEpoch(5000));
   });
 
+  test('getMonitoringStatus keeps restored incidents in the log', () async {
+    mockHandler(
+      (_) async => {
+        'enabled': true,
+        'permissionIncidents': [
+          {
+            'lostAt': 1000,
+            'restoredAt': 2000,
+            'missing': ['usage', 'overlay'],
+          },
+          {
+            'lostAt': 3000,
+            'restoredAt': 0,
+            'missing': ['overlay'],
+          },
+        ],
+      },
+    );
+
+    final status = await bridge.getMonitoringStatus();
+
+    expect(status.permissionIncidents, [
+      PermissionIncident(
+        lostAt: DateTime.fromMillisecondsSinceEpoch(1000),
+        restoredAt: DateTime.fromMillisecondsSinceEpoch(2000),
+        missing: const ['usage', 'overlay'],
+      ),
+      PermissionIncident(
+        lostAt: DateTime.fromMillisecondsSinceEpoch(3000),
+        missing: const ['overlay'],
+      ),
+    ]);
+  });
+
   test('getMonitoringStatus without a tick has no lastTickAt', () async {
     mockHandler(
       (_) async => {'enabled': false, 'lastTickAt': 0, 'permissionLostAt': 0},

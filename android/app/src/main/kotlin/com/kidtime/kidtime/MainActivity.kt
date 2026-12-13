@@ -110,6 +110,7 @@ class MainActivity : FlutterActivity() {
             "lastTotalMin" to prefs.lastTotalMin,
             "lastTickAt" to prefs.lastTickAt,
             "permissionLostAt" to prefs.permissionLostAt,
+            "permissionIncidents" to prefs.permissionIncidents,
         )
     }
 
