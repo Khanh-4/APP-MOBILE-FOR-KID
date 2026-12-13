@@ -1,0 +1,41 @@
+import 'package:flutter/services.dart';
+
+import 'native_bridge.dart';
+
+/// [NativeBridge] thật: gọi Kotlin qua kênh `kidtime/control`
+/// (xem `MainActivity.kt`). Chỉ dùng trên Android.
+class MethodChannelNativeBridge implements NativeBridge {
+  MethodChannelNativeBridge({this._channel = const MethodChannel(channelName)});
+
+  static const channelName = 'kidtime/control';
+
+  final MethodChannel _channel;
+
+  @override
+  Future<PermissionStatus> getPermissionStatus() async {
+    final map = await _invoke<Map<Object?, Object?>>('getPermissionStatus');
+    return PermissionStatus.fromMap(map ?? const {});
+  }
+
+  @override
+  Future<void> openPermissionSettings(PermissionType type) =>
+      _invoke<void>('openPermissionSettings', {'type': type.name});
+
+  @override
+  Future<UsageToday> getUsageToday() async {
+    final map = await _invoke<Map<Object?, Object?>>('getUsageToday');
+    return UsageToday.fromMap(map ?? const {});
+  }
+
+  /// Đổi [PlatformException] thành [NativeBridgeException] để tầng trên
+  /// không phụ thuộc vào `package:flutter/services.dart`.
+  Future<T?> _invoke<T>(String method, [Object? arguments]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on PlatformException catch (e) {
+      throw NativeBridgeException(e.code, e.message);
+    } on MissingPluginException catch (e) {
+      throw NativeBridgeException('NOT_AVAILABLE', e.message);
+    }
+  }
+}

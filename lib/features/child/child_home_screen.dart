@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -40,6 +42,13 @@ class ChildHomeScreen extends StatelessWidget {
               const _SosButton(),
               const SizedBox(height: 18),
               const _PinHint(),
+              // Lối tắt cho nhóm kiểm tra UsageStats thật; bản release không có.
+              if (kDebugMode)
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.usageSpike),
+                  child: const Text('[Debug] Xem số phút thật'),
+                ),
             ],
           ),
         ),

@@ -1,0 +1,105 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kidtime/native/method_channel_native_bridge.dart';
+import 'package:kidtime/native/native_bridge.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const channel = MethodChannel(MethodChannelNativeBridge.channelName);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  late List<MethodCall> calls;
+  late MethodChannelNativeBridge bridge;
+
+  void mockHandler(Future<Object?>? Function(MethodCall call) handler) {
+    messenger.setMockMethodCallHandler(channel, (call) {
+      calls.add(call);
+      return handler(call);
+    });
+  }
+
+  setUp(() {
+    calls = [];
+    bridge = MethodChannelNativeBridge();
+  });
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test('getUsageToday parses the contract map', () async {
+    mockHandler(
+      (_) async => {
+        'totalMin': 42,
+        'apps': {'com.example.game': 30, 'com.example.video': 12},
+      },
+    );
+
+    final usage = await bridge.getUsageToday();
+
+    expect(calls.single.method, 'getUsageToday');
+    expect(usage.totalMinutes, 42);
+    expect(usage.appsByMinutesDesc.map((e) => e.key), [
+      'com.example.game',
+      'com.example.video',
+    ]);
+  });
+
+  test('getPermissionStatus treats missing keys as not granted', () async {
+    mockHandler((_) async => {'usage': true, 'location': 'foreground'});
+
+    final status = await bridge.getPermissionStatus();
+
+    expect(
+      status,
+      const PermissionStatus(
+        usage: true,
+        overlay: false,
+        notifications: false,
+        batteryIgnored: false,
+        location: LocationPermission.foreground,
+      ),
+    );
+  });
+
+  test('openPermissionSettings sends the type name', () async {
+    mockHandler((_) async => null);
+
+    await bridge.openPermissionSettings(PermissionType.overlay);
+
+    expect(calls.single.method, 'openPermissionSettings');
+    expect(calls.single.arguments, {'type': 'overlay'});
+  });
+
+  test(
+    'PlatformException becomes NativeBridgeException with the same code',
+    () {
+      mockHandler(
+        (_) => throw PlatformException(code: 'PERMISSION_DENIED', message: 'x'),
+      );
+
+      expect(
+        bridge.getUsageToday(),
+        throwsA(
+          isA<NativeBridgeException>().having(
+            (e) => e.code,
+            'code',
+            NativeBridgeException.permissionDenied,
+          ),
+        ),
+      );
+    },
+  );
+
+  test('missing native side becomes NOT_AVAILABLE', () {
+    // Không đăng ký handler: giống chạy trên nền tảng không có code Kotlin.
+    expect(
+      bridge.getPermissionStatus(),
+      throwsA(
+        isA<NativeBridgeException>().having(
+          (e) => e.code,
+          'code',
+          'NOT_AVAILABLE',
+        ),
+      ),
+    );
+  });
+}
