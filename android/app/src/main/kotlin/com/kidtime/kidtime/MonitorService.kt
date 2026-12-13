@@ -14,6 +14,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import java.time.LocalDateTime
 
@@ -41,7 +42,8 @@ class MonitorService : Service() {
     private var lastUsageAt = 0L
     private var exempt: Set<String> = emptySet()
     private var shownLock: LockReason? = null
-    private var permissionNoticeShown = false
+    // null: chưa kiểm tra lần nào, để lần đầu luôn đồng bộ thông báo với thực tế.
+    private var missingShown: List<String>? = null
     private val warned = HashSet<String>()
 
     // Đọc UsageStats ngoài main thread, nhưng vẫn tuần tự nên không cần khóa.
@@ -103,14 +105,11 @@ class MonitorService : Service() {
     private fun tick() {
         // Màn hình tắt thì không ai dùng app: bỏ qua cho đỡ tốn pin.
         if (!powerManager.isInteractive) return
-        if (!usageReader.hasPermission()) {
-            if (!permissionNoticeShown) {
-                updateNotification(getString(R.string.monitor_needs_permission))
-                permissionNoticeShown = true
-            }
-            return
-        }
-        permissionNoticeShown = false
+        val hasUsage = usageReader.hasPermission()
+        checkPermissions(hasUsage = hasUsage, hasOverlay = Settings.canDrawOverlays(this))
+        // Thiếu Usage Access thì không biết app nào đang mở: không làm gì được nữa.
+        // Thiếu overlay thì vẫn chạy tiếp để cảnh báo, chỉ không vẽ được màn khoá.
+        if (!hasUsage) return
         val now = System.currentTimeMillis()
         if (now - lastUsageAt >= USAGE_REFRESH_MS) refreshUsage(now)
         if (rulesDirty) {
@@ -126,6 +125,38 @@ class MonitorService : Service() {
         if (decision.lock == null && foreground != null) {
             maybeWarn(today.toLocalDate().toString(), foreground, decision.minutesLeft)
         }
+    }
+
+    /**
+     * Con có thể tắt quyền trong Cài đặt; Android không cho app chặn việc đó.
+     * Khi thiếu quyền bắt buộc: hiện thông báo cố định ưu tiên cao (bấm vào mở
+     * KidTime, nơi `ChildGate` bắt cấp lại quyền) và lưu thời điểm mất quyền
+     * vào [MonitorPrefs.permissionLostAt] để sau này báo cho phụ huynh.
+     */
+    private fun checkPermissions(hasUsage: Boolean, hasOverlay: Boolean) {
+        val missing = buildList {
+            if (!hasUsage) add(getString(R.string.permission_usage_name))
+            if (!hasOverlay) add(getString(R.string.permission_overlay_name))
+        }
+        if (missing == missingShown) return
+        missingShown = missing
+        if (missing.isEmpty()) {
+            prefs.permissionLostAt = 0L
+            notificationManager().cancel(PERMISSION_NOTIFICATION_ID)
+            lastUsageAt = 0L // tick sau đo lại và trả thông báo cố định về số phút
+            return
+        }
+        if (prefs.permissionLostAt == 0L) prefs.permissionLostAt = System.currentTimeMillis()
+        if (!hasUsage) updateNotification(getString(R.string.monitor_needs_permission))
+        val notification = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_monitor)
+            .setContentTitle(getString(R.string.permission_lost_title))
+            .setContentText(getString(R.string.permission_lost_text, missing.joinToString(", ")))
+            .setContentIntent(openAppIntent())
+            .setOngoing(true)
+            .build()
+        notificationManager().notify(PERMISSION_NOTIFICATION_ID, notification)
+        Log.w(TAG, "Mất quyền: $missing")
     }
 
     private fun refreshUsage(now: Long) {
@@ -202,14 +233,16 @@ class MonitorService : Service() {
         notificationManager().notify(NOTIFICATION_ID, buildNotification(text))
     }
 
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     private fun buildNotification(text: String): Notification {
-        val openApp = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val openApp = openAppIntent()
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_monitor)
             .setContentTitle(getString(R.string.monitor_title))
@@ -246,6 +279,7 @@ class MonitorService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val ALERT_CHANNEL_ID = "kidtime_alerts"
         private const val WARNING_NOTIFICATION_ID = 1002
+        private const val PERMISSION_NOTIFICATION_ID = 1003
 
         /** 1 giây: màn khoá hiện ≤ 2 giây sau khi mở app bị chặn (NFR-02). */
         private const val TICK_MS = 1_000L

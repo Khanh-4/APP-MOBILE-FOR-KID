@@ -19,6 +19,12 @@
     <string name="lock_message_schedule">Đây là khung giờ nghỉ bố mẹ đã đặt. Hết giờ nghỉ là dùng lại được.</string>
     <string name="lock_message_paused">Máy sẽ mở lại khi bố mẹ bấm tiếp tục.</string>
 
+    <!-- Máy con mất quyền bắt buộc (con tắt trong Cài đặt). -->
+    <string name="permission_lost_title">KidTime cần được bật lại quyền</string>
+    <string name="permission_lost_text">Đang thiếu: %1$s. Chạm để nhờ bố mẹ bật lại.</string>
+    <string name="permission_usage_name">Dữ liệu sử dụng</string>
+    <string name="permission_overlay_name">Hiển thị trên app khác</string>
+
     <!-- Cảnh báo sắp hết giờ (FR-09: trước 5 phút và 1 phút). -->
     <string name="alerts_channel_name">Nhắc sắp hết giờ</string>
     <string name="warning_title">Sắp hết giờ</string>

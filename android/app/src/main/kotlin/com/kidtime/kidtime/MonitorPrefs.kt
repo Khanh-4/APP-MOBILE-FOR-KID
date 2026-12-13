@@ -44,6 +44,15 @@ class MonitorPrefs(context: Context) {
         set(value) = prefs.edit().putLong(KEY_LAST_TICK_AT, value).apply()
 
     /**
+     * Thời điểm (epoch ms) service phát hiện thiếu quyền bắt buộc (Usage Access
+     * hoặc overlay); 0 khi đủ quyền. Giữ mốc ĐẦU TIÊN để phụ huynh biết con
+     * tắt quyền từ lúc nào (gửi lên Firestore khi có đồng bộ).
+     */
+    var permissionLostAt: Long
+        get() = prefs.getLong(KEY_PERMISSION_LOST_AT, 0L)
+        set(value) = prefs.edit().putLong(KEY_PERMISSION_LOST_AT, value).apply()
+
+    /**
      * Luật đang áp dụng (`updateRules`). Lưu dạng JSON để service vẫn áp luật
      * sau khi bị kill hoặc khởi động lại máy, khi chưa nhận được luật mới.
      * JSON hỏng hoặc chưa có luật thì trả [Rules.NONE] (không khoá gì).
@@ -87,6 +96,7 @@ class MonitorPrefs(context: Context) {
         private const val KEY_LAST_TOTAL_MIN = "last_total_min"
         private const val KEY_LAST_TICK_AT = "last_tick_at"
         private const val KEY_RULES = "rules_json"
+        private const val KEY_PERMISSION_LOST_AT = "permission_lost_at"
 
         /** JSONObject/JSONArray lồng nhau thành Map/List thường cho [Rules.fromMap]. */
         private fun toMap(json: JSONObject): Map<String, Any?> =
