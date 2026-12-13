@@ -54,4 +54,13 @@ flutter {
 dependencies {
     // Unit test JVM cho RuleEngine (NFR-12): cd android; ./gradlew :app:testDebugUnitTest
     testImplementation("junit:junit:4.13.2")
+    // android.jar chỉ có org.json dạng stub ("not mocked"); bản thật để đọc rule_cases.json.
+    testImplementation("org.json:json:20240303")
+}
+
+// Bộ ca dùng chung với test Dart (test/domain/rule_cases.json, chạy bởi RuleCasesTest).
+tasks.withType<Test>().configureEach {
+    val ruleCases = rootProject.file("../test/domain/rule_cases.json")
+    inputs.file(ruleCases)
+    systemProperty("kidtime.ruleCases", ruleCases.absolutePath)
 }

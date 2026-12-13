@@ -37,10 +37,12 @@
 ## Quy tắc
 
 - Dữ liệu qua kênh chỉ là `Map`/`List` JSON đơn giản.
-- Rule engine Dart (`lib/domain/`) và Kotlin phải cho cùng kết quả: dùng chung bộ test case `test/domain/rule_cases.json`.
-  Bản Kotlin đã có: `RuleEngine.kt`, test ở `android/app/src/test/.../RuleEngineTest.kt`. Quy ước đã chốt trong code:
+- Rule engine Dart (`lib/domain/rule_engine.dart`) và Kotlin (`RuleEngine.kt`) phải cho cùng kết quả: cả hai chạy chung bộ ca
+  `test/domain/rule_cases.json` (Dart: `test/domain/rule_engine_test.dart`; Kotlin: `RuleCasesTest.kt`, Gradle truyền đường dẫn file).
+  Đổi luật thì thêm ca vào file JSON trước, rồi sửa cả hai bản. Quy ước đã chốt trong code:
   - `schedules[].days`: ISO, 1 = thứ Hai … 7 = Chủ nhật, là ngày khung giờ **bắt đầu**; `end < start` là khung qua đêm.
   - Thứ tự lý do khoá: `paused` > `schedule` > `blocked` > `app_limit` > `daily_limit`.
   - `bonus` chỉ tính khi `bonus.date` là hôm nay, và cộng vào cả giới hạn ngày lẫn giới hạn app.
-  - Không bao giờ khoá: KidTime, mọi launcher, thanh hệ thống, app gọi điện mặc định.
+  - Trường sai kiểu bị bỏ qua từng trường (khung giờ sai định dạng bị bỏ cả khung); các luật còn lại vẫn áp dụng.
+  - Không bao giờ khoá: KidTime, thanh hệ thống, launcher và app gọi điện mặc định **chỉ khi là app hệ thống**.
 - Phía Dart bọc kênh trong interface `NativeBridge` + `FakeNativeBridge` cho test, emulator và iOS.
