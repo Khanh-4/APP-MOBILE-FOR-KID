@@ -38,4 +38,9 @@
 
 - Dữ liệu qua kênh chỉ là `Map`/`List` JSON đơn giản.
 - Rule engine Dart (`lib/domain/`) và Kotlin phải cho cùng kết quả: dùng chung bộ test case `test/domain/rule_cases.json`.
+  Bản Kotlin đã có: `RuleEngine.kt`, test ở `android/app/src/test/.../RuleEngineTest.kt`. Quy ước đã chốt trong code:
+  - `schedules[].days`: ISO, 1 = thứ Hai … 7 = Chủ nhật, là ngày khung giờ **bắt đầu**; `end < start` là khung qua đêm.
+  - Thứ tự lý do khoá: `paused` > `schedule` > `blocked` > `app_limit` > `daily_limit`.
+  - `bonus` chỉ tính khi `bonus.date` là hôm nay, và cộng vào cả giới hạn ngày lẫn giới hạn app.
+  - Không bao giờ khoá: KidTime, mọi launcher, thanh hệ thống, app gọi điện mặc định.
 - Phía Dart bọc kênh trong interface `NativeBridge` + `FakeNativeBridge` cho test, emulator và iOS.

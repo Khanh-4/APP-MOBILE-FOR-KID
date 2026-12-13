@@ -12,19 +12,37 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
+import java.time.LocalDateTime
 
 /**
- * Foreground service chạy nền trên máy con (FR-05, ADR-005; người phụ trách: Khánh).
+ * Foreground service chạy nền trên máy con (FR-05, FR-09, ADR-005; người phụ trách: Khánh).
  *
- * Mỗi [TICK_MS] đọc số phút dùng hôm nay, ghi vào [MonitorPrefs] và cập nhật
- * thông báo cố định. Tuần 3 sẽ thêm áp luật và màn khóa vào [tick].
+ * Mỗi [TICK_MS] xem app nào đang mở và áp luật ([RuleEngine]): hiện [LockOverlay]
+ * khi phải khoá, gửi cảnh báo trước 5 và 1 phút. Số phút dùng hôm nay được tính
+ * lại mỗi [USAGE_REFRESH_MS], ghi vào [MonitorPrefs] và thông báo cố định.
  * Bật/tắt bằng [start]/[stop]; [BootReceiver] bật lại sau khi khởi động máy.
  */
 class MonitorService : Service() {
 
     private lateinit var prefs: MonitorPrefs
     private lateinit var usageReader: UsageStatsReader
+    private lateinit var tracker: ForegroundTracker
+    private lateinit var overlay: LockOverlay
+    private lateinit var powerManager: PowerManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Chỉ đọc/ghi trên luồng [thread] (tick), trừ [overlay] chạy trên main.
+    private var rules = Rules.NONE
+    private var totalMin = 0
+    private var appMin: Map<String, Int> = emptyMap()
+    private var lastUsageAt = 0L
+    private var exempt: Set<String> = emptySet()
+    private var shownLock: LockReason? = null
+    private var permissionNoticeShown = false
+    private val warned = HashSet<String>()
 
     // Đọc UsageStats ngoài main thread, nhưng vẫn tuần tự nên không cần khóa.
     private lateinit var thread: HandlerThread
@@ -41,9 +59,13 @@ class MonitorService : Service() {
         super.onCreate()
         prefs = MonitorPrefs(this)
         usageReader = UsageStatsReader(applicationContext)
+        tracker = ForegroundTracker(applicationContext)
+        overlay = LockOverlay(this)
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
-        createChannel()
+        createChannels()
+        rulesDirty = true
         isRunning = true
     }
 
@@ -66,22 +88,92 @@ class MonitorService : Service() {
         isRunning = false
         handler.removeCallbacksAndMessages(null)
         thread.quitSafely()
+        // Tắt giám sát thì không được để màn khoá kẹt lại trên máy.
+        mainHandler.removeCallbacksAndMessages(null)
+        overlay.hide()
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Chạy mỗi [TICK_MS] trên luồng nền: biết app đang mở, mỗi [USAGE_REFRESH_MS]
+     * tính lại số phút, rồi hỏi [RuleEngine] có phải khoá hay cảnh báo không.
+     */
     private fun tick() {
+        // Màn hình tắt thì không ai dùng app: bỏ qua cho đỡ tốn pin.
+        if (!powerManager.isInteractive) return
         if (!usageReader.hasPermission()) {
-            updateNotification(getString(R.string.monitor_needs_permission))
+            if (!permissionNoticeShown) {
+                updateNotification(getString(R.string.monitor_needs_permission))
+                permissionNoticeShown = true
+            }
             return
         }
-        val totalMin = runCatching { usageReader.usageToday()["totalMin"] as Int }
+        permissionNoticeShown = false
+        val now = System.currentTimeMillis()
+        if (now - lastUsageAt >= USAGE_REFRESH_MS) refreshUsage(now)
+        if (rulesDirty) {
+            rules = prefs.rules
+            rulesDirty = false
+        }
+
+        val foreground = runCatching { tracker.current(now) }.getOrNull()
+            ?.takeUnless { it in exempt }
+        val today = LocalDateTime.now()
+        val decision = RuleEngine.decide(rules, today, totalMin, appMin, foreground)
+        applyLock(decision.lock)
+        if (decision.lock == null && foreground != null) {
+            maybeWarn(today.toLocalDate().toString(), foreground, decision.minutesLeft)
+        }
+    }
+
+    private fun refreshUsage(now: Long) {
+        val usage = runCatching { usageReader.usageToday(now) }
             .onFailure { Log.w(TAG, "Không đọc được UsageStats", it) }
             .getOrNull() ?: return
-        prefs.lastTotalMin = totalMin
-        prefs.lastTickAt = System.currentTimeMillis()
-        updateNotification(getString(R.string.monitor_usage_today, totalMin))
+        @Suppress("UNCHECKED_CAST")
+        appMin = usage["apps"] as Map<String, Int>
+        val total = usage["totalMin"] as Int
+        if (total != totalMin || lastUsageAt == 0L) {
+            updateNotification(getString(R.string.monitor_usage_today, total))
+        }
+        totalMin = total
+        prefs.lastTotalMin = total
+        prefs.lastTickAt = now
+        lastUsageAt = now
+        // Danh sách launcher có thể đổi khi con cài launcher khác.
+        exempt = tracker.exemptPackages()
+    }
+
+    /** Overlay phải thêm/bỏ trên main thread; chỉ post khi trạng thái đổi. */
+    private fun applyLock(reason: LockReason?) {
+        if (reason == shownLock) return
+        shownLock = reason
+        mainHandler.post {
+            if (reason != null) overlay.show(reason) else overlay.hide()
+        }
+        if (reason != null) Log.i(TAG, "Khoá: ${reason.wire}")
+    }
+
+    /**
+     * Cảnh báo một lần ở mỗi mốc [WARN_AT] cho mỗi app trong ngày (FR-09).
+     * Nhảy thẳng từ 10 xuống 3 phút thì chỉ báo mốc 5, không báo dồn.
+     */
+    private fun maybeWarn(date: String, pkg: String, minutesLeft: Int?) {
+        if (minutesLeft == null) return
+        val threshold = WARN_AT.lastOrNull { minutesLeft <= it } ?: return
+        val key = "$date|$pkg|$threshold"
+        if (!warned.add(key)) return
+        // Đánh dấu luôn các mốc lớn hơn, để tụt từ 1 phút không báo lại mốc 5.
+        WARN_AT.filter { it > threshold }.forEach { warned.add("$date|$pkg|$it") }
+        val notification = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_monitor)
+            .setContentTitle(getString(R.string.warning_title))
+            .setContentText(getString(R.string.warning_text, minutesLeft))
+            .setAutoCancel(true)
+            .build()
+        notificationManager().notify(WARNING_NOTIFICATION_ID, notification)
     }
 
     /**
@@ -124,14 +216,20 @@ class MonitorService : Service() {
             .build()
     }
 
-    private fun createChannel() {
-        val channel = NotificationChannel(
+    private fun createChannels() {
+        val monitor = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.monitor_channel_name),
             // LOW: không kêu, không rung; thông báo chỉ để hệ thống biết service đang chạy.
             NotificationManager.IMPORTANCE_LOW,
         )
-        notificationManager().createNotificationChannel(channel)
+        // HIGH: cảnh báo sắp hết giờ phải hiện nổi lên trên app con đang dùng.
+        val alerts = NotificationChannel(
+            ALERT_CHANNEL_ID,
+            getString(R.string.alerts_channel_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        notificationManager().createNotificationChannels(listOf(monitor, alerts))
     }
 
     private fun notificationManager() =
@@ -141,7 +239,21 @@ class MonitorService : Service() {
         private const val TAG = "KidTimeMonitor"
         private const val CHANNEL_ID = "kidtime_monitor"
         private const val NOTIFICATION_ID = 1001
-        private const val TICK_MS = 60_000L
+        private const val ALERT_CHANNEL_ID = "kidtime_alerts"
+        private const val WARNING_NOTIFICATION_ID = 1002
+
+        /** 1 giây: màn khoá hiện ≤ 2 giây sau khi mở app bị chặn (NFR-02). */
+        private const val TICK_MS = 1_000L
+
+        /** Tính lại số phút dùng; đắt hơn nhiều so với xem app đang mở. */
+        private const val USAGE_REFRESH_MS = 10_000L
+
+        /** Mốc cảnh báo, từ lớn đến nhỏ (FR-09). */
+        private val WARN_AT = listOf(5, 1)
+
+        /** Đặt khi `updateRules` lưu luật mới; tick kế tiếp đọc lại từ prefs. */
+        @Volatile
+        var rulesDirty: Boolean = true
 
         /** Bật giám sát cho [childId] và chạy service ngay (gọi từ app đang mở). */
         fun start(context: Context, childId: String) {

@@ -80,6 +80,21 @@ class UsageProvider extends ChangeNotifier {
     return stopped;
   }
 
+  /// Gửi một bộ luật thử xuống service (chỉ màn debug dùng, khi chưa có màn
+  /// đặt luật của phụ huynh). Trả về `false` và đặt [errorMessage] nếu lỗi.
+  Future<bool> applyRules(Map<String, Object?> rules) async {
+    try {
+      await _bridge.updateRules(rules);
+      _errorMessage = null;
+      return true;
+    } on NativeBridgeException catch (e) {
+      _errorMessage = 'Không gửi được luật (${e.code}).';
+      return false;
+    } finally {
+      _notify();
+    }
+  }
+
   Future<MonitoringStatus> _readMonitoring() async {
     try {
       return await _bridge.getMonitoringStatus();

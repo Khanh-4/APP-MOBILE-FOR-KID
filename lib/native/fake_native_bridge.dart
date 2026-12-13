@@ -95,4 +95,12 @@ class FakeNativeBridge implements NativeBridge {
 
   @override
   Future<MonitoringStatus> getMonitoringStatus() async => monitoring;
+
+  /// Luật nhận được gần nhất qua [updateRules]; null nếu chưa nhận.
+  Map<String, Object?>? rules;
+
+  @override
+  Future<void> updateRules(Map<String, Object?> rules) async {
+    this.rules = rules;
+  }
 }

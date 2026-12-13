@@ -104,6 +104,21 @@ void main() {
     expect(calls.single.arguments, {'type': 'notifications'});
   });
 
+  test('updateRules sends the rules map as arguments', () async {
+    mockHandler((_) async => null);
+
+    await bridge.updateRules({
+      'appLimits': {'com.google.android.youtube': 30},
+      'paused': false,
+    });
+
+    expect(calls.single.method, 'updateRules');
+    expect(calls.single.arguments, {
+      'appLimits': {'com.google.android.youtube': 30},
+      'paused': false,
+    });
+  });
+
   test('startMonitoring sends the childId', () async {
     mockHandler((_) async => null);
 

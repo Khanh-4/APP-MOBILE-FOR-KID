@@ -53,6 +53,16 @@ void main() {
     expect(bridge.openedSettings, [PermissionType.usage]);
   });
 
+  test('applyRules forwards the rules to the native service', () async {
+    final bridge = FakeNativeBridge();
+    final provider = UsageProvider(bridge: bridge);
+
+    final ok = await provider.applyRules({'paused': true});
+
+    expect(ok, isTrue);
+    expect(bridge.rules, {'paused': true});
+  });
+
   test('startMonitoring turns the service on for the child', () async {
     final provider = UsageProvider(bridge: FakeNativeBridge());
 

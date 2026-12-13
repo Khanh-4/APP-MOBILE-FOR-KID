@@ -5,4 +5,22 @@
     <string name="monitor_title">KidTime đang đồng hành cùng con</string>
     <string name="monitor_usage_today">Hôm nay đã dùng %1$d phút</string>
     <string name="monitor_needs_permission">Cần bật quyền truy cập dữ liệu sử dụng</string>
+
+    <!-- Màn khoá overlay (LockOverlay, FR-09). Giọng nhẹ nhàng, không doạ (NFR-09). -->
+    <string name="lock_go_home">Về màn hình chính</string>
+    <string name="lock_ask_more">Xin bố mẹ thêm giờ</string>
+    <string name="lock_title_limit">Hết giờ chơi rồi</string>
+    <string name="lock_title_blocked">App này đang tạm khoá</string>
+    <string name="lock_title_schedule">Đến giờ nghỉ rồi</string>
+    <string name="lock_title_paused">Bố mẹ đang tạm dừng máy</string>
+    <string name="lock_message_app_limit">Con đã dùng hết thời gian của app này hôm nay. Nghỉ mắt một chút nhé!</string>
+    <string name="lock_message_daily_limit">Con đã dùng hết thời gian của hôm nay. Mai mình chơi tiếp nhé!</string>
+    <string name="lock_message_blocked">Bố mẹ chưa cho dùng app này. Con có thể hỏi bố mẹ nhé.</string>
+    <string name="lock_message_schedule">Đây là khung giờ nghỉ bố mẹ đã đặt. Hết giờ nghỉ là dùng lại được.</string>
+    <string name="lock_message_paused">Máy sẽ mở lại khi bố mẹ bấm tiếp tục.</string>
+
+    <!-- Cảnh báo sắp hết giờ (FR-09: trước 5 phút và 1 phút). -->
+    <string name="alerts_channel_name">Nhắc sắp hết giờ</string>
+    <string name="warning_title">Sắp hết giờ</string>
+    <string name="warning_text">Còn %1$d phút nữa là hết giờ chơi.</string>
 </resources>

@@ -1,0 +1,64 @@
+package com.kidtime.kidtime
+
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.telecom.TelecomManager
+
+/**
+ * Biết app nào đang ở trên màn hình, đủ nhanh để khoá trong ≤ 2 giây (NFR-02).
+ *
+ * Chỉ đọc các sự kiện MỚI kể từ lần trước (con trỏ [cursor]) thay vì quét lại
+ * cả ngày mỗi giây. Lần đầu quét lùi [INITIAL_LOOKBACK_MS] để biết app đang mở
+ * từ trước khi service chạy.
+ */
+class ForegroundTracker(private val context: Context) {
+
+    private val manager =
+        context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    private var cursor = 0L
+    private var current: String? = null
+
+    /** Package đang ở foreground, hoặc null nếu chưa biết. */
+    fun current(now: Long = System.currentTimeMillis()): String? {
+        val from = if (cursor == 0L) now - INITIAL_LOOKBACK_MS else cursor
+        val events = manager.queryEvents(from, now)
+        val event = UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == RESUMED) current = event.packageName
+        }
+        cursor = now
+        return current
+    }
+
+    /**
+     * App không bao giờ bị khoá: KidTime (để con xin thêm giờ), mọi màn hình
+     * chính (khoá launcher thì máy không dùng được nữa), thanh hệ thống và app
+     * gọi điện mặc định (gọi khẩn cấp luôn phải được).
+     */
+    fun exemptPackages(): Set<String> {
+        val homes = context.packageManager
+            .queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY,
+            )
+            .map { it.activityInfo.packageName }
+        val dialer = (context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)
+            ?.defaultDialerPackage
+        return buildSet {
+            add(context.packageName)
+            add(SYSTEM_UI)
+            addAll(homes)
+            dialer?.let(::add)
+        }
+    }
+
+    private companion object {
+        const val RESUMED = 1 // ACTIVITY_RESUMED / MOVE_TO_FOREGROUND
+        const val INITIAL_LOOKBACK_MS = 3 * 60 * 60 * 1000L
+        const val SYSTEM_UI = "com.android.systemui"
+    }
+}

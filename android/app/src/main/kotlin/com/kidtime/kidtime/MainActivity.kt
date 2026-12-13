@@ -72,6 +72,16 @@ class MainActivity : FlutterActivity() {
             }
             "getMonitoringStatus" -> result.success(monitoringStatus())
             "requestNotificationPermission" -> requestNotificationPermission(result)
+            "updateRules" -> {
+                val rules = call.arguments as? Map<*, *>
+                if (rules == null) {
+                    result.error("BAD_ARGS", "updateRules cần một Map luật", null)
+                } else {
+                    MonitorPrefs(this).saveRules(rules)
+                    MonitorService.rulesDirty = true
+                    result.success(null)
+                }
+            }
             else -> result.notImplemented()
         }
     }
