@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../native/native_bridge.dart';
 import 'usage_provider.dart';
 
 /// Màn spike tuần 1 (người phụ trách: Khánh): hiện số phút THẬT đọc từ
@@ -209,29 +210,49 @@ class _TestRules extends StatelessWidget {
     final oneMinuteLeft = <String, Object?>{
       'dailyLimitMin': {for (final d in _days) d: usedMinutes + 1},
     };
+    final events = provider.recentEvents;
     return AppCard(
       radius: 18,
       padding: const EdgeInsets.all(12),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OutlinedButton(
-            onPressed: () => provider.applyRules(oneMinuteLeft),
-            child: const Text('Thử: còn 1 phút'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => provider.applyRules(oneMinuteLeft),
+                child: const Text('Thử: còn 1 phút'),
+              ),
+              OutlinedButton(
+                onPressed: () => provider.applyRules({'paused': true}),
+                child: const Text('Thử: tạm dừng'),
+              ),
+              OutlinedButton(
+                onPressed: () => provider.applyRules(const {}),
+                child: const Text('Xoá luật'),
+              ),
+            ],
           ),
-          OutlinedButton(
-            onPressed: () => provider.applyRules({'paused': true}),
-            child: const Text('Thử: tạm dừng'),
-          ),
-          OutlinedButton(
-            onPressed: () => provider.applyRules(const {}),
-            child: const Text('Xoá luật'),
+          const SizedBox(height: 8),
+          Text(
+            events.isEmpty
+                ? 'Chưa có sự kiện từ service.'
+                : 'Sự kiện gần nhất:\n${events.map(_describe).join('\n')}',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
     );
   }
+
+  static String _describe(NativeEvent event) => switch (event) {
+    LockShownEvent(:final reason, :final packageName) =>
+      'Khoá ($reason) ${packageName ?? ''}',
+    WarningEvent(:final minutesLeft, :final packageName) =>
+      'Cảnh báo còn $minutesLeft phút ${packageName ?? ''}',
+  };
 }
 
 /// Usage Access không xin được bằng hộp thoại: phải mở Cài đặt (FR-04).

@@ -239,7 +239,81 @@ class MonitoringStatus {
   );
 }
 
+/// Sự kiện service máy con gửi lên qua `kidtime/events` (docs/05-native-bridge.md).
+///
+/// Chỉ đến khi có màn Flutter đang nghe: lúc app đóng, sự kiện bị bỏ. Thứ gì
+/// cần lưu để báo phụ huynh phải đi đường khác (prefs, Firestore), không qua đây.
+@immutable
+sealed class NativeEvent {
+  const NativeEvent();
+
+  /// `null` với loại chưa biết (native mới hơn Dart) hoặc dữ liệu hỏng, để
+  /// tầng trên bỏ qua thay vì lỗi cả stream.
+  static NativeEvent? fromMap(Object? data) {
+    if (data is! Map) return null;
+    final packageName = data['packageName'];
+    final pkg = packageName is String ? packageName : null;
+    switch (data['type']) {
+      case 'lock_shown':
+        final reason = data['reason'];
+        return reason is String
+            ? LockShownEvent(reason: reason, packageName: pkg)
+            : null;
+      case 'warning':
+        final minutes = data['minutesLeft'];
+        return minutes is num
+            ? WarningEvent(minutesLeft: minutes.toInt(), packageName: pkg)
+            : null;
+      default:
+        return null;
+    }
+  }
+}
+
+/// Màn khoá vừa hiện. [reason] là `LockReason.wire` (`lib/domain/rule_engine.dart`).
+final class LockShownEvent extends NativeEvent {
+  const LockShownEvent({required this.reason, this.packageName});
+
+  final String reason;
+  final String? packageName;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LockShownEvent &&
+      other.reason == reason &&
+      other.packageName == packageName;
+
+  @override
+  int get hashCode => Object.hash(reason, packageName);
+
+  @override
+  String toString() => 'LockShownEvent($reason, $packageName)';
+}
+
+/// Vừa hiện thông báo "còn [minutesLeft] phút" cho app [packageName] (FR-09).
+final class WarningEvent extends NativeEvent {
+  const WarningEvent({required this.minutesLeft, this.packageName});
+
+  final int minutesLeft;
+  final String? packageName;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WarningEvent &&
+      other.minutesLeft == minutesLeft &&
+      other.packageName == packageName;
+
+  @override
+  int get hashCode => Object.hash(minutesLeft, packageName);
+
+  @override
+  String toString() => 'WarningEvent($minutesLeft, $packageName)';
+}
+
 abstract interface class NativeBridge {
+  /// Sự kiện từ service (broadcast: nhiều nơi nghe cùng lúc được).
+  Stream<NativeEvent> get events;
+
   Future<PermissionStatus> getPermissionStatus();
 
   /// Mở trang cài đặt để người dùng tự bật quyền [type].

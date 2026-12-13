@@ -25,6 +25,55 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  group('events', () {
+    const events = EventChannel(MethodChannelNativeBridge.eventChannelName);
+    tearDown(() => messenger.setMockStreamHandler(events, null));
+
+    test('parses lock_shown and warning, skips unknown types', () async {
+      messenger.setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(
+          onListen: (_, sink) {
+            sink
+              ..success({
+                'type': 'lock_shown',
+                'reason': 'daily_limit',
+                'packageName': 'com.android.chrome',
+              })
+              ..success({'type': 'usage_tick', 'totalMin': 87})
+              ..success({'type': 'warning', 'minutesLeft': 5})
+              ..success('not a map')
+              ..endOfStream();
+          },
+        ),
+      );
+
+      expect(await bridge.events.toList(), const [
+        LockShownEvent(
+          reason: 'daily_limit',
+          packageName: 'com.android.chrome',
+        ),
+        WarningEvent(minutesLeft: 5),
+      ]);
+    });
+
+    test('platform errors become NativeBridgeException', () {
+      messenger.setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(
+          onListen: (_, sink) => sink.error(code: 'BOOM', message: 'hỏng'),
+        ),
+      );
+
+      expect(
+        bridge.events.first,
+        throwsA(
+          isA<NativeBridgeException>().having((e) => e.code, 'code', 'BOOM'),
+        ),
+      );
+    });
+  });
+
   test('getUsageToday parses the contract map', () async {
     mockHandler(
       (_) async => {
