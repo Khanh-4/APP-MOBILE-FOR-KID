@@ -58,12 +58,32 @@ flutter run              # hoặc: flutter run -d <device-id>
 
 Cũng có thể mở thư mục project bằng Android Studio, chọn thiết bị rồi bấm **Run**.
 
+### Cấu hình Firebase (bắt buộc, làm một lần trên mỗi máy)
+
+App dùng project Firebase `kidtime-7ecbf` (xem [`.env.example`](.env.example)). Cấu hình Firebase **không có trong repo**: mỗi người tự sinh trên máy mình.
+
+1. Nhờ trưởng nhóm thêm email Google của bạn vào project (Firebase Console → Project settings → Users and permissions), rồi chấp nhận lời mời trong email.
+2. Cài công cụ (cần Node.js):
+   ```bash
+   npm install -g firebase-tools
+   dart pub global activate flutterfire_cli
+   ```
+   Trên Windows, thêm `%LOCALAPPDATA%\Pub\Cache\bin` vào PATH để gọi được `flutterfire`.
+3. Đăng nhập và sinh cấu hình:
+   ```bash
+   firebase login
+   flutterfire configure --project=kidtime-7ecbf --platforms=android,ios
+   ```
+   Lệnh này tạo `lib/firebase_options.dart` và `android/app/google-services.json`. **Đừng commit hai file này** (đã có trong `.gitignore`).
+
+Nếu thiếu bước này, `flutter run` sẽ báo không tìm thấy `firebase_options.dart`. CI dùng bản giả ở `tool/ci/firebase_options_stub.dart`.
+
 Khi app mở lên:
 
 - Chọn **"Tôi là phụ huynh"** để xem dashboard.
 - Chọn **"Đây là máy của con"** để xem màn hình chính của con. Bấm vào một app trong danh sách để xem màn hình khoá.
 
-Hiện chưa cần tài khoản hay cấu hình gì thêm.
+Hiện app mới khởi tạo Firebase, chưa cần tài khoản để dùng.
 
 > **Dùng WSL trên Windows:** đừng chạy `flutter pub get` trong WSL rồi mở project bằng Android Studio trên Windows. WSL ghi đường dẫn Linux vào `.dart_tool/package_config.json`, khiến Android Studio báo hàng trăm lỗi. Nếu lỡ chạy rồi, chạy lại `flutter pub get` bằng Flutter trên Windows là hết.
 
@@ -88,7 +108,7 @@ flutter test --coverage                                          # ghi ra covera
 
 - **Flutter** + **Provider**: dùng duy nhất Provider để quản lý state cho cả app.
 - **Repository pattern**: giao diện chỉ phụ thuộc vào interface. Hiện dùng bản giả (`Fake…Repository`); sau này sẽ thay bằng bản Firestore mà không phải sửa giao diện.
-- **Firebase** (Auth, Firestore): dự kiến, chưa tích hợp.
+- **Firebase** (Auth, Firestore): đã tạo project và khởi tạo `firebase_core`; đăng nhập và đồng bộ dữ liệu chưa làm.
 
 ```
 lib/
@@ -119,4 +139,4 @@ test/          # cấu trúc giống lib/
 
 ## Bảo mật
 
-Repo này để public, nên **không commit** API key, `google-services.json`, `GoogleService-Info.plist` hay token. Khi tích hợp Firebase, nhóm sẽ thêm hướng dẫn cấu hình và file `.env.example`.
+Repo này để public, nên **không commit** API key, `google-services.json`, `GoogleService-Info.plist`, `lib/firebase_options.dart` hay token. Cách tự sinh các file này: mục [Cấu hình Firebase](#cấu-hình-firebase-bắt-buộc-làm-một-lần-trên-mỗi-máy); mẫu biến môi trường: [`.env.example`](.env.example).
