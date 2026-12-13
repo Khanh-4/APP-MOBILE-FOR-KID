@@ -6,7 +6,8 @@ import 'core/theme/app_theme.dart';
 import 'data/repositories/child_repository.dart';
 import 'data/repositories/fake_child_repository.dart';
 import 'features/auth/role_selection_screen.dart';
-import 'features/child/child_home_screen.dart';
+import 'features/child/child_gate.dart';
+import 'features/child/permission_setup_provider.dart';
 import 'features/child/usage_provider.dart';
 import 'features/child/usage_spike_screen.dart';
 import 'features/dashboard/children_provider.dart';
@@ -50,7 +51,12 @@ class KidTimeApp extends StatelessWidget {
         routes: {
           AppRoutes.roleSelection: (_) => const RoleSelectionScreen(),
           AppRoutes.parentHome: (_) => const DashboardScreen(),
-          AppRoutes.childHome: (_) => const ChildHomeScreen(),
+          // Máy con: kiểm tra quyền trước khi vào trang chính (FR-04).
+          AppRoutes.childHome: (context) => ChangeNotifierProvider(
+            create: (_) =>
+                PermissionSetupProvider(bridge: context.read<NativeBridge>()),
+            child: const ChildGate(),
+          ),
           // Provider sống theo màn hình: đóng màn thì dispose luôn.
           AppRoutes.usageSpike: (context) => ChangeNotifierProvider(
             create: (_) => UsageProvider(bridge: context.read<NativeBridge>()),

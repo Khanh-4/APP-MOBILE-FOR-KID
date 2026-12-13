@@ -89,6 +89,21 @@ void main() {
     },
   );
 
+  test('requestNotificationPermission returns the native answer', () async {
+    mockHandler((_) async => true);
+
+    expect(await bridge.requestNotificationPermission(), isTrue);
+    expect(calls.single.method, 'requestNotificationPermission');
+  });
+
+  test('openPermissionSettings supports notifications', () async {
+    mockHandler((_) async => null);
+
+    await bridge.openPermissionSettings(PermissionType.notifications);
+
+    expect(calls.single.arguments, {'type': 'notifications'});
+  });
+
   test('startMonitoring sends the childId', () async {
     mockHandler((_) async => null);
 

@@ -30,6 +30,7 @@ Project đang ở giai đoạn đầu. App chạy được và có giao diện, 
 | Đăng nhập, liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
+| Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
 | Khoá app thật khi hết giờ | Chưa làm |
 | Thống kê, bản đồ vị trí, thông báo, PIN | Chưa làm |
 

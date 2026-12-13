@@ -22,6 +22,10 @@ class MethodChannelNativeBridge implements NativeBridge {
       _invoke<void>('openPermissionSettings', {'type': type.name});
 
   @override
+  Future<bool> requestNotificationPermission() async =>
+      await _invoke<bool>('requestNotificationPermission') ?? false;
+
+  @override
   Future<UsageToday> getUsageToday() async {
     final map = await _invoke<Map<Object?, Object?>>('getUsageToday');
     return UsageToday.fromMap(map ?? const {});
