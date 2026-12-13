@@ -4,6 +4,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.telecom.TelecomManager
 
@@ -39,8 +40,11 @@ class ForegroundTracker(private val context: Context) {
      * ĐANG LÀ MẶC ĐỊNH (khoá launcher thì máy không dùng được nữa), thanh hệ
      * thống và app gọi điện mặc định (gọi khẩn cấp luôn phải được).
      *
-     * Chỉ miễn launcher mặc định, không miễn mọi app khai báo intent HOME: app
-     * nào cũng khai báo được, nên trẻ có thể cài một app như vậy để né khoá.
+     * Launcher và app gọi điện chỉ được miễn khi là APP HỆ THỐNG. Vai trò
+     * "mặc định" thì con tự đổi được: nếu miễn theo vai trò, con có thể cài một
+     * game khai báo intent HOME, đặt nó làm launcher mặc định và né khoá. Launcher
+     * bên thứ ba vẫn bị khoá như app thường (thà khoá thừa còn hơn bỏ sót, giống
+     * cách [UsageStatsReader] đếm giờ); con vẫn mở được KidTime từ màn khoá.
      */
     fun exemptPackages(): Set<String> {
         val home = context.packageManager
@@ -56,9 +60,16 @@ class ForegroundTracker(private val context: Context) {
         return buildSet {
             add(context.packageName)
             add(SYSTEM_UI)
-            home?.let(::add)
-            dialer?.let(::add)
+            listOfNotNull(home, dialer).filter(::isSystemApp).forEach(::add)
         }
+    }
+
+    /** Cài sẵn trong máy (kể cả đã cập nhật qua Play); trẻ không tự cài được app như vậy. */
+    private fun isSystemApp(pkg: String): Boolean {
+        val flags = runCatching { context.packageManager.getApplicationInfo(pkg, 0).flags }
+            .getOrNull() ?: return false
+        val systemBits = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+        return (flags and systemBits) != 0
     }
 
     private companion object {
