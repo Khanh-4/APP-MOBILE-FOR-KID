@@ -107,7 +107,8 @@ flutter test test/features/child/child_home_screen_test.dart   # chạy một fi
 flutter test --coverage                                          # ghi ra coverage/lcov.info
 ```
 
-Unit test Kotlin của rule engine (cần JDK, ví dụ JDK đi kèm Android Studio trong `JAVA_HOME`):
+Unit test Kotlin của rule engine (cần JDK, ví dụ JDK đi kèm Android Studio trong `JAVA_HOME`). Rule engine
+Dart và Kotlin chạy chung bộ ca `test/domain/rule_cases.json`, nên `flutter test` và lệnh dưới phải cùng xanh:
 
 ```bash
 cd android
