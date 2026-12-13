@@ -189,4 +189,9 @@ abstract interface class NativeBridge {
   Future<bool> stopMonitoring({String? pin});
 
   Future<MonitoringStatus> getMonitoringStatus();
+
+  /// Gửi luật xuống service để áp ngay (FR-09, FR-10). [rules] có dạng
+  /// `children/{childId}/rules/current` trong docs/04-data-model.md, cộng
+  /// `paused`. Service lưu lại nên vẫn áp luật sau khi khởi động lại máy.
+  Future<void> updateRules(Map<String, Object?> rules);
 }

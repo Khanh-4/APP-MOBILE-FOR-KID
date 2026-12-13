@@ -22,7 +22,7 @@
 | FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Chưa làm |
 | FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Chưa làm |
 | FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Chưa làm |
-| FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Chưa làm |
+| FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Đã làm phía máy con; chờ nhận luật từ Firestore |
 | FR-10 | Khóa | PH bấm "Tạm dừng" để khóa/mở toàn bộ máy con ngay lập tức | Cả hai | Must | Hợp + Khánh | Chưa làm |
 | FR-11 | Yêu cầu | Con gửi yêu cầu thêm 15/30/60 phút kèm lý do; PH duyệt/từ chối; kết quả áp dụng ngay | Cả hai | Must | Hợp + Khánh | Chưa làm |
 | FR-12 | Yêu cầu | App mới cài trên máy con bị khóa tới khi PH duyệt | Cả hai | Could | Hợp + Khánh | Chưa làm |

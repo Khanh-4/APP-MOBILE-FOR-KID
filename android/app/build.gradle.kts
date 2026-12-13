@@ -50,3 +50,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Unit test JVM cho RuleEngine (NFR-12): cd android; ./gradlew :app:testDebugUnitTest
+    testImplementation("junit:junit:4.13.2")
+}

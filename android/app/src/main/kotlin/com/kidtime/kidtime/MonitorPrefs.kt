@@ -2,6 +2,8 @@ package com.kidtime.kidtime
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
 
 /**
@@ -42,6 +44,20 @@ class MonitorPrefs(context: Context) {
         set(value) = prefs.edit().putLong(KEY_LAST_TICK_AT, value).apply()
 
     /**
+     * Luật đang áp dụng (`updateRules`). Lưu dạng JSON để service vẫn áp luật
+     * sau khi bị kill hoặc khởi động lại máy, khi chưa nhận được luật mới.
+     * JSON hỏng hoặc chưa có luật thì trả [Rules.NONE] (không khoá gì).
+     */
+    val rules: Rules
+        get() = prefs.getString(KEY_RULES, null)
+            ?.let { json -> runCatching { Rules.fromMap(toMap(JSONObject(json))) }.getOrNull() }
+            ?: Rules.NONE
+
+    fun saveRules(map: Map<*, *>) {
+        prefs.edit().putString(KEY_RULES, JSONObject(map).toString()).apply()
+    }
+
+    /**
      * Có cho phép tắt giám sát với [pin] người dùng vừa nhập hay không
      * (`stopMonitoring` trong docs/05-native-bridge.md).
      *
@@ -70,6 +86,18 @@ class MonitorPrefs(context: Context) {
         private const val KEY_PIN_HASH = "pin_hash"
         private const val KEY_LAST_TOTAL_MIN = "last_total_min"
         private const val KEY_LAST_TICK_AT = "last_tick_at"
+        private const val KEY_RULES = "rules_json"
+
+        /** JSONObject/JSONArray lồng nhau thành Map/List thường cho [Rules.fromMap]. */
+        private fun toMap(json: JSONObject): Map<String, Any?> =
+            json.keys().asSequence().associateWith { toPlain(json.get(it)) }
+
+        private fun toPlain(value: Any?): Any? = when (value) {
+            is JSONObject -> toMap(value)
+            is JSONArray -> (0 until value.length()).map { toPlain(value.get(it)) }
+            JSONObject.NULL -> null
+            else -> value
+        }
 
         fun sha256Hex(text: String): String =
             MessageDigest.getInstance("SHA-256")

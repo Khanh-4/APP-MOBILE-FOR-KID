@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -147,6 +148,10 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        if (kDebugMode) ...[
+          const SizedBox(height: 6),
+          _TestRules(provider: provider, usedMinutes: usage.totalMinutes),
+        ],
       ],
     );
   }
@@ -183,6 +188,47 @@ class _MonitoringSwitch extends StatelessWidget {
         onChanged: (on) => on
             ? provider.startMonitoring(_demoChildId)
             : provider.stopMonitoring(),
+      ),
+    );
+  }
+}
+
+/// Luật thử để kiểm tra màn khoá và cảnh báo trên máy thật (chỉ bản debug).
+/// Màn đặt luật thật của phụ huynh là của Hợp (FR-07, FR-08).
+class _TestRules extends StatelessWidget {
+  const _TestRules({required this.provider, required this.usedMinutes});
+
+  static const _days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+  final UsageProvider provider;
+  final int usedMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    // Giới hạn ngày = đã dùng + 1: cảnh báo "còn 1 phút" ngay, khoá sau ~1 phút.
+    final oneMinuteLeft = <String, Object?>{
+      'dailyLimitMin': {for (final d in _days) d: usedMinutes + 1},
+    };
+    return AppCard(
+      radius: 18,
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton(
+            onPressed: () => provider.applyRules(oneMinuteLeft),
+            child: const Text('Thử: còn 1 phút'),
+          ),
+          OutlinedButton(
+            onPressed: () => provider.applyRules({'paused': true}),
+            child: const Text('Thử: tạm dừng'),
+          ),
+          OutlinedButton(
+            onPressed: () => provider.applyRules(const {}),
+            child: const Text('Xoá luật'),
+          ),
+        ],
       ),
     );
   }

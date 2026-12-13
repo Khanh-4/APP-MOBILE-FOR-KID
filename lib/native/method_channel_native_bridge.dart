@@ -36,6 +36,10 @@ class MethodChannelNativeBridge implements NativeBridge {
       _invoke<void>('startMonitoring', {'childId': childId});
 
   @override
+  Future<void> updateRules(Map<String, Object?> rules) =>
+      _invoke<void>('updateRules', rules);
+
+  @override
   Future<bool> stopMonitoring({String? pin}) async =>
       await _invoke<bool>('stopMonitoring', {'pin': pin}) ?? false;
 
