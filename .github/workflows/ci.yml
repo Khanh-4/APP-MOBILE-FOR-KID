@@ -28,6 +28,12 @@ jobs:
         if: steps.project.outputs.exists == 'true'
         run: flutter pub get
 
+      # lib/firebase_options.dart không có trong repo (xem .gitignore, README).
+      - name: Use Firebase options stub
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          if [ ! -f lib/firebase_options.dart ]; then cp tool/ci/firebase_options_stub.dart lib/firebase_options.dart; fi
+
       - name: Check formatting
         if: steps.project.outputs.exists == 'true'
         run: dart format --output=none --set-exit-if-changed .
