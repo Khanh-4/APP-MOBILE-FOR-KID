@@ -7,21 +7,32 @@ import 'data/repositories/child_repository.dart';
 import 'data/repositories/fake_child_repository.dart';
 import 'features/auth/role_selection_screen.dart';
 import 'features/child/child_home_screen.dart';
+import 'features/child/usage_provider.dart';
+import 'features/child/usage_spike_screen.dart';
 import 'features/dashboard/children_provider.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'native/native_bridge.dart';
 
 /// Gốc của app: nơi DUY NHẤT khởi tạo repository và Provider dùng chung.
 /// Khi nối Firebase chỉ cần truyền repository thật vào đây.
 class KidTimeApp extends StatelessWidget {
-  const KidTimeApp({super.key, required this.childRepository});
+  const KidTimeApp({
+    super.key,
+    required this.childRepository,
+    required this.nativeBridge,
+  });
 
   final ChildRepository childRepository;
+
+  /// Cầu nối Kotlin; `main.dart` chọn bản thật (Android) hoặc bản giả.
+  final NativeBridge nativeBridge;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<ChildRepository>.value(value: childRepository),
+        Provider<NativeBridge>.value(value: nativeBridge),
         ChangeNotifierProvider(
           create: (_) => ChildrenProvider(
             repository: childRepository,
@@ -40,6 +51,11 @@ class KidTimeApp extends StatelessWidget {
           AppRoutes.roleSelection: (_) => const RoleSelectionScreen(),
           AppRoutes.parentHome: (_) => const DashboardScreen(),
           AppRoutes.childHome: (_) => const ChildHomeScreen(),
+          // Provider sống theo màn hình: đóng màn thì dispose luôn.
+          AppRoutes.usageSpike: (context) => ChangeNotifierProvider(
+            create: (_) => UsageProvider(bridge: context.read<NativeBridge>()),
+            child: const UsageSpikeScreen(),
+          ),
         },
       ),
     );

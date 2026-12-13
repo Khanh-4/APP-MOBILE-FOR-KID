@@ -1,4 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Đọc thời gian dùng app (FR-05). Quyền đặc biệt: người dùng bật tay ở
+         Cài đặt > Quyền truy cập dữ liệu sử dụng; khai báo để app hiện trong danh sách đó. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Màn khóa hiện đè lên app khác (FR-08); bật tay ở Cài đặt. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <application
         android:label="KidTime"
         android:name="${applicationName}"
@@ -37,6 +46,12 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Android 11+: cần khai báo mới thấy được các launcher, để không
+             tính thời gian ở màn hình chính vào số phút dùng app. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
