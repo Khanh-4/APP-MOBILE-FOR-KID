@@ -108,7 +108,8 @@ flutter test --coverage                                          # ghi ra covera
 ```
 
 Unit test Kotlin của rule engine (cần JDK, ví dụ JDK đi kèm Android Studio trong `JAVA_HOME`). Rule engine
-Dart và Kotlin chạy chung bộ ca `test/domain/rule_cases.json`, nên `flutter test` và lệnh dưới phải cùng xanh:
+Dart và Kotlin chạy chung bộ ca `test/domain/rule_cases.json`, nên `flutter test` và lệnh dưới phải cùng xanh
+(CI chạy cả hai; trên CI, `google-services.json` là bản giả `tool/ci/google-services.stub.json`):
 
 ```bash
 cd android
