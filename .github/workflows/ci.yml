@@ -45,3 +45,26 @@ jobs:
       - name: Test
         if: steps.project.outputs.exists == 'true'
         run: flutter test
+
+      # Unit test JVM của RuleEngine Kotlin, gồm RuleCasesTest chạy chung
+      # test/domain/rule_cases.json với test Dart: hai bản rule engine lệch nhau là CI đỏ.
+      # Nằm trong job này (không tách job) để vẫn thuộc check bắt buộc analyze-and-test.
+      - uses: actions/setup-java@v4
+        if: steps.project.outputs.exists == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # google-services.json, local.properties và gradlew không có trong repo:
+      # dùng bản stub giả, rồi để Flutter sinh cấu hình Android (local.properties, gradlew).
+      - name: Prepare Android build config
+        if: steps.project.outputs.exists == 'true'
+        run: |
+          if [ ! -f android/app/google-services.json ]; then cp tool/ci/google-services.stub.json android/app/google-services.json; fi
+          flutter build apk --debug --config-only
+
+      - name: Kotlin unit tests
+        if: steps.project.outputs.exists == 'true'
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --console=plain
