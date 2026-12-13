@@ -21,7 +21,7 @@
 | `getUsageRange` | `{from, to}` (`yyyy-MM-dd`) | `{date: {totalMin, apps}}` | Đồng bộ bù khi offline |
 | `startMonitoring` | `{childId}` | `void` | Bật foreground service |
 | `stopMonitoring` | `{pin}` | `bool` | Chỉ dừng khi PIN đúng. Chưa đặt PIN: chỉ bản debug được dừng |
-| `getMonitoringStatus` | — | `{enabled, running: bool, childId, lastTotalMin: int, lastTickAt: epoch ms, permissionLostAt: epoch ms}` | Trạng thái service; `lastTickAt` dùng làm `lastSeen`; `permissionLostAt` > 0 khi con đã tắt Usage Access/overlay (mốc đầu tiên), 0 khi đủ quyền |
+| `getMonitoringStatus` | — | `{enabled, running: bool, childId, lastTotalMin: int, lastTickAt: epoch ms, permissionLostAt: epoch ms}` | Trạng thái service; `lastTickAt` dùng làm `lastSeen`; `permissionLostAt` > 0 khi ĐANG thiếu Usage Access/overlay, 0 khi đủ quyền; `permissionIncidents: [{lostAt, restoredAt (0 = chưa có lại), missing: ["usage"/"overlay"]}]` là nhật ký chưa báo phụ huynh, không xoá khi con bật lại quyền (chỉ đồng bộ Firestore xoá sau khi gửi xong), tối đa 50 lần |
 | `updateRules` | JSON như `rules/current` (`04-data-model.md`) + `paused` | `void` | Service cache luật và áp dụng ngay |
 
 ## Sự kiện (`kidtime/events`)
