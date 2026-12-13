@@ -35,23 +35,28 @@ class ForegroundTracker(private val context: Context) {
     }
 
     /**
-     * App không bao giờ bị khoá: KidTime (để con xin thêm giờ), mọi màn hình
-     * chính (khoá launcher thì máy không dùng được nữa), thanh hệ thống và app
-     * gọi điện mặc định (gọi khẩn cấp luôn phải được).
+     * App không bao giờ bị khoá: KidTime (để con xin thêm giờ), màn hình chính
+     * ĐANG LÀ MẶC ĐỊNH (khoá launcher thì máy không dùng được nữa), thanh hệ
+     * thống và app gọi điện mặc định (gọi khẩn cấp luôn phải được).
+     *
+     * Chỉ miễn launcher mặc định, không miễn mọi app khai báo intent HOME: app
+     * nào cũng khai báo được, nên trẻ có thể cài một app như vậy để né khoá.
      */
     fun exemptPackages(): Set<String> {
-        val homes = context.packageManager
-            .queryIntentActivities(
+        val home = context.packageManager
+            .resolveActivity(
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                 PackageManager.MATCH_DEFAULT_ONLY,
             )
-            .map { it.activityInfo.packageName }
+            ?.activityInfo?.packageName
+            // Chưa chọn launcher mặc định: kết quả là hộp chọn của hệ thống.
+            ?.takeUnless { it == "android" }
         val dialer = (context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)
             ?.defaultDialerPackage
         return buildSet {
             add(context.packageName)
             add(SYSTEM_UI)
-            addAll(homes)
+            home?.let(::add)
             dialer?.let(::add)
         }
     }

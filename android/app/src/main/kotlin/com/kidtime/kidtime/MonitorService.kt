@@ -146,14 +146,19 @@ class MonitorService : Service() {
         exempt = tracker.exemptPackages()
     }
 
-    /** Overlay phải thêm/bỏ trên main thread; chỉ post khi trạng thái đổi. */
+    /**
+     * Overlay phải thêm/bỏ trên main thread. Khi đang phải khoá, gọi [LockOverlay.show]
+     * ở MỌI tick (nó tự bỏ qua nếu đang hiện đúng lý do): nút trên overlay tự ẩn
+     * nó, nên nếu chỉ post khi lý do đổi, con quay lại app thật nhanh sẽ né được khoá.
+     */
     private fun applyLock(reason: LockReason?) {
-        if (reason == shownLock) return
-        shownLock = reason
-        mainHandler.post {
-            if (reason != null) overlay.show(reason) else overlay.hide()
+        if (reason == null) {
+            if (shownLock != null) mainHandler.post { overlay.hide() }
+        } else {
+            if (reason != shownLock) Log.i(TAG, "Khoá: ${reason.wire}")
+            mainHandler.post { overlay.show(reason) }
         }
-        if (reason != null) Log.i(TAG, "Khoá: ${reason.wire}")
+        shownLock = reason
     }
 
     /**
