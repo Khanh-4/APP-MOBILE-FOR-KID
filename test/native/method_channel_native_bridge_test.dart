@@ -89,6 +89,57 @@ void main() {
     },
   );
 
+  test('startMonitoring sends the childId', () async {
+    mockHandler((_) async => null);
+
+    await bridge.startMonitoring('child-an');
+
+    expect(calls.single.method, 'startMonitoring');
+    expect(calls.single.arguments, {'childId': 'child-an'});
+  });
+
+  test('stopMonitoring returns the native decision', () async {
+    mockHandler((_) async => false);
+
+    final stopped = await bridge.stopMonitoring(pin: '1234');
+
+    expect(stopped, isFalse);
+    expect(calls.single.arguments, {'pin': '1234'});
+  });
+
+  test('getMonitoringStatus parses the map', () async {
+    mockHandler(
+      (_) async => {
+        'enabled': true,
+        'running': true,
+        'childId': 'child-an',
+        'lastTotalMin': 12,
+        'lastTickAt': 1000,
+      },
+    );
+
+    final status = await bridge.getMonitoringStatus();
+
+    expect(
+      status,
+      MonitoringStatus(
+        enabled: true,
+        running: true,
+        childId: 'child-an',
+        lastTotalMinutes: 12,
+        lastTickAt: DateTime.fromMillisecondsSinceEpoch(1000),
+      ),
+    );
+  });
+
+  test('getMonitoringStatus without a tick has no lastTickAt', () async {
+    mockHandler((_) async => {'enabled': false, 'lastTickAt': 0});
+
+    final status = await bridge.getMonitoringStatus();
+
+    expect(status, MonitoringStatus.off);
+  });
+
   test('missing native side becomes NOT_AVAILABLE', () {
     // Không đăng ký handler: giống chạy trên nền tảng không có code Kotlin.
     expect(

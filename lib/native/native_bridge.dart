@@ -116,6 +116,56 @@ class UsageToday {
   );
 }
 
+/// Trạng thái foreground service giám sát trên máy con (`getMonitoringStatus`).
+class MonitoringStatus {
+  const MonitoringStatus({
+    required this.enabled,
+    required this.running,
+    this.childId,
+    this.lastTotalMinutes = 0,
+    this.lastTickAt,
+  });
+
+  static const off = MonitoringStatus(enabled: false, running: false);
+
+  factory MonitoringStatus.fromMap(Map<Object?, Object?> map) {
+    final tick = (map['lastTickAt'] as num?)?.toInt() ?? 0;
+    return MonitoringStatus(
+      enabled: map['enabled'] == true,
+      running: map['running'] == true,
+      childId: map['childId'] as String?,
+      lastTotalMinutes: (map['lastTotalMin'] as num?)?.toInt() ?? 0,
+      lastTickAt: tick > 0 ? DateTime.fromMillisecondsSinceEpoch(tick) : null,
+    );
+  }
+
+  /// Phụ huynh đã bật giám sát (service sẽ tự chạy lại sau khi khởi động máy).
+  final bool enabled;
+
+  /// Service đang chạy ngay lúc này.
+  final bool running;
+  final String? childId;
+
+  /// Số phút service đo được ở lần gần nhất.
+  final int lastTotalMinutes;
+
+  /// Lần đo gần nhất; `null` nếu service chưa đo lần nào.
+  final DateTime? lastTickAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MonitoringStatus &&
+      other.enabled == enabled &&
+      other.running == running &&
+      other.childId == childId &&
+      other.lastTotalMinutes == lastTotalMinutes &&
+      other.lastTickAt == lastTickAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(enabled, running, childId, lastTotalMinutes, lastTickAt);
+}
+
 abstract interface class NativeBridge {
   Future<PermissionStatus> getPermissionStatus();
 
@@ -125,4 +175,13 @@ abstract interface class NativeBridge {
   /// Ném [NativeBridgeException] với code [NativeBridgeException.permissionDenied]
   /// khi chưa bật Usage Access.
   Future<UsageToday> getUsageToday();
+
+  /// Bật foreground service giám sát cho [childId]. Ném
+  /// [NativeBridgeException.permissionDenied] khi chưa bật Usage Access.
+  Future<void> startMonitoring(String childId);
+
+  /// Tắt giám sát nếu [pin] hợp lệ; trả về `false` nếu bị từ chối.
+  Future<bool> stopMonitoring({String? pin});
+
+  Future<MonitoringStatus> getMonitoringStatus();
 }

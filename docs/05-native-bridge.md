@@ -19,7 +19,8 @@
 | `getUsageToday` | — | `{totalMin, apps: {pkg: min}}` | FR-05 |
 | `getUsageRange` | `{from, to}` (`yyyy-MM-dd`) | `{date: {totalMin, apps}}` | Đồng bộ bù khi offline |
 | `startMonitoring` | `{childId}` | `void` | Bật foreground service |
-| `stopMonitoring` | `{pin}` | `bool` | Chỉ dừng khi PIN đúng |
+| `stopMonitoring` | `{pin}` | `bool` | Chỉ dừng khi PIN đúng. Chưa đặt PIN: chỉ bản debug được dừng |
+| `getMonitoringStatus` | — | `{enabled, running: bool, childId, lastTotalMin: int, lastTickAt: epoch ms}` | Trạng thái service; `lastTickAt` dùng làm `lastSeen` |
 | `updateRules` | JSON như `rules/current` (`04-data-model.md`) + `paused` | `void` | Service cache luật và áp dụng ngay |
 
 ## Sự kiện (`kidtime/events`)

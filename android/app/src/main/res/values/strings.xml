@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thông báo cố định của MonitorService (máy con). -->
+    <string name="monitor_channel_name">Giám sát thời gian dùng</string>
+    <string name="monitor_title">KidTime đang đồng hành cùng con</string>
+    <string name="monitor_usage_today">Hôm nay đã dùng %1$d phút</string>
+    <string name="monitor_needs_permission">Cần bật quyền truy cập dữ liệu sử dụng</string>
+</resources>

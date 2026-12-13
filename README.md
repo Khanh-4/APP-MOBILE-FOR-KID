@@ -28,7 +28,9 @@ Project đang ở giai đoạn đầu. App chạy được và có giao diện, 
 | Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
 | Đăng nhập, liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
-| Đọc thời gian dùng app (UsageStats), khoá app thật | Chưa làm |
+| Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
+| Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
+| Khoá app thật khi hết giờ | Chưa làm |
 | Thống kê, bản đồ vị trí, thông báo, PIN | Chưa làm |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).

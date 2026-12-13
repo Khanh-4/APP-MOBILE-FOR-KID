@@ -53,6 +53,49 @@ void main() {
     expect(bridge.openedSettings, [PermissionType.usage]);
   });
 
+  test('startMonitoring turns the service on for the child', () async {
+    final provider = UsageProvider(bridge: FakeNativeBridge());
+
+    final started = await provider.startMonitoring('child-an');
+
+    expect(started, isTrue);
+    expect(provider.monitoring.running, isTrue);
+    expect(provider.monitoring.childId, 'child-an');
+  });
+
+  test('startMonitoring without usage access reports an error', () async {
+    final provider = UsageProvider(
+      bridge: FakeNativeBridge(permissions: _noUsagePermission),
+    );
+
+    final started = await provider.startMonitoring('child-an');
+
+    expect(started, isFalse);
+    expect(provider.monitoring.enabled, isFalse);
+    expect(provider.errorMessage, contains('PERMISSION_DENIED'));
+  });
+
+  test('stopMonitoring keeps running when the PIN is refused', () async {
+    final bridge = FakeNativeBridge();
+    final provider = UsageProvider(bridge: bridge);
+    await provider.startMonitoring('child-an');
+    bridge.allowStop = false;
+
+    final stopped = await provider.stopMonitoring(pin: '0000');
+
+    expect(stopped, isFalse);
+    expect(provider.monitoring.running, isTrue);
+    expect(bridge.stopPins, ['0000']);
+  });
+
+  test('stopMonitoring turns the service off', () async {
+    final provider = UsageProvider(bridge: FakeNativeBridge());
+    await provider.startMonitoring('child-an');
+
+    expect(await provider.stopMonitoring(), isTrue);
+    expect(provider.monitoring, MonitoringStatus.off);
+  });
+
   test('notifies loading then done', () async {
     final provider = UsageProvider(bridge: FakeNativeBridge());
     final loadingStates = <bool>[];
