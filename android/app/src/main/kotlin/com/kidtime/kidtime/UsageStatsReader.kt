@@ -5,6 +5,8 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import java.util.Calendar
@@ -84,14 +86,14 @@ class UsageStatsReader(private val context: Context) {
      * Đổi mili-giây theo package thành kết quả gửi qua kênh:
      * `mapOf("totalMin" to Int, "apps" to Map<String, Int>)`.
      *
-     * - Bỏ màn hình chính, thanh hệ thống và chính KidTime: trẻ không "dùng app" ở đó.
+     * - Bỏ launcher hệ thống, thanh hệ thống và chính KidTime: trẻ không "dùng app" ở đó.
      * - `totalMin` làm tròn xuống từ TỔNG mili-giây, không cộng phút đã làm tròn
      *   của từng app; nếu không, nhiều lần mở app vài chục giây sẽ không bao giờ
      *   được tính vào giới hạn ngày.
      * - `apps` chỉ giữ app đã đủ 1 phút, nên tổng các app có thể nhỏ hơn `totalMin`.
      */
     private fun summarize(millisByPackage: Map<String, Long>): Map<String, Any> {
-        val ignored = launcherPackages() + context.packageName + SYSTEM_UI
+        val ignored = setOfNotNull(systemHomePackage(), context.packageName, SYSTEM_UI)
         val counted = millisByPackage.filterKeys { it !in ignored }
         val apps = counted
             .mapValues { (_, millis) -> (millis / MILLIS_PER_MINUTE).toInt() }
@@ -100,12 +102,22 @@ class UsageStatsReader(private val context: Context) {
         return mapOf("totalMin" to totalMin, "apps" to apps)
     }
 
-    /** Các app launcher (có thể có nhiều: launcher của hãng + launcher cài thêm). */
-    private fun launcherPackages(): Set<String> {
+    /**
+     * Launcher mặc định, chỉ khi nó là app hệ thống; ngược lại trả `null` (vẫn tính).
+     *
+     * Không bỏ qua MỌI app khai báo intent HOME: app nào cũng khai báo được,
+     * nên trẻ có thể cài một "launcher" để thời gian dùng không bị đếm. Launcher
+     * bên thứ ba bị đếm thừa còn hơn bỏ sót.
+     */
+    private fun systemHomePackage(): String? {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return context.packageManager
-            .queryIntentActivities(home, 0)
-            .mapTo(HashSet()) { it.activityInfo.packageName }
+        val info = context.packageManager
+            .resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo ?: return null
+        // Chưa chọn launcher mặc định thì kết quả là hộp chọn của hệ thống ("android").
+        if (info.packageName == "android") return null
+        val isSystem = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        return if (isSystem) info.packageName else null
     }
 
     private fun startOfDay(now: Long): Long = Calendar.getInstance().apply {
