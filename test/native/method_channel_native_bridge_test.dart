@@ -162,8 +162,20 @@ void main() {
     );
   });
 
+  test('getMonitoringStatus reads when a permission was lost', () async {
+    mockHandler(
+      (_) async => {'enabled': true, 'running': true, 'permissionLostAt': 5000},
+    );
+
+    final status = await bridge.getMonitoringStatus();
+
+    expect(status.permissionLostAt, DateTime.fromMillisecondsSinceEpoch(5000));
+  });
+
   test('getMonitoringStatus without a tick has no lastTickAt', () async {
-    mockHandler((_) async => {'enabled': false, 'lastTickAt': 0});
+    mockHandler(
+      (_) async => {'enabled': false, 'lastTickAt': 0, 'permissionLostAt': 0},
+    );
 
     final status = await bridge.getMonitoringStatus();
 

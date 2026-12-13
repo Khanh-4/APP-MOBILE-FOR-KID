@@ -124,18 +124,24 @@ class MonitoringStatus {
     this.childId,
     this.lastTotalMinutes = 0,
     this.lastTickAt,
+    this.permissionLostAt,
   });
 
   static const off = MonitoringStatus(enabled: false, running: false);
 
   factory MonitoringStatus.fromMap(Map<Object?, Object?> map) {
-    final tick = (map['lastTickAt'] as num?)?.toInt() ?? 0;
+    DateTime? time(String key) {
+      final millis = (map[key] as num?)?.toInt() ?? 0;
+      return millis > 0 ? DateTime.fromMillisecondsSinceEpoch(millis) : null;
+    }
+
     return MonitoringStatus(
       enabled: map['enabled'] == true,
       running: map['running'] == true,
       childId: map['childId'] as String?,
       lastTotalMinutes: (map['lastTotalMin'] as num?)?.toInt() ?? 0,
-      lastTickAt: tick > 0 ? DateTime.fromMillisecondsSinceEpoch(tick) : null,
+      lastTickAt: time('lastTickAt'),
+      permissionLostAt: time('permissionLostAt'),
     );
   }
 
@@ -152,6 +158,10 @@ class MonitoringStatus {
   /// Lần đo gần nhất; `null` nếu service chưa đo lần nào.
   final DateTime? lastTickAt;
 
+  /// Lúc service phát hiện máy con thiếu quyền bắt buộc (con tắt trong Cài
+  /// đặt); `null` khi đủ quyền. Sẽ gửi lên Firestore để báo phụ huynh.
+  final DateTime? permissionLostAt;
+
   @override
   bool operator ==(Object other) =>
       other is MonitoringStatus &&
@@ -159,11 +169,18 @@ class MonitoringStatus {
       other.running == running &&
       other.childId == childId &&
       other.lastTotalMinutes == lastTotalMinutes &&
-      other.lastTickAt == lastTickAt;
+      other.lastTickAt == lastTickAt &&
+      other.permissionLostAt == permissionLostAt;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, running, childId, lastTotalMinutes, lastTickAt);
+  int get hashCode => Object.hash(
+    enabled,
+    running,
+    childId,
+    lastTotalMinutes,
+    lastTickAt,
+    permissionLostAt,
+  );
 }
 
 abstract interface class NativeBridge {
