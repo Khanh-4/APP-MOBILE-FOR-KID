@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../native/native_bridge.dart';
@@ -7,9 +9,20 @@ import '../../native/native_bridge.dart';
 /// Spike tuần 1: đọc thẳng từ [NativeBridge]. Tuần 2 sẽ thêm đồng bộ lên
 /// Firestore qua foreground service.
 class UsageProvider extends ChangeNotifier {
-  UsageProvider({required this._bridge});
+  UsageProvider({required this._bridge}) {
+    _eventSub = _bridge.events.listen(
+      _onEvent,
+      // Kênh sự kiện hỏng (ví dụ iOS không có native) không được làm hỏng màn hình.
+      onError: (Object _) {},
+    );
+  }
+
+  /// Số sự kiện gần nhất giữ lại cho màn debug.
+  static const maxRecentEvents = 5;
 
   final NativeBridge _bridge;
+  late final StreamSubscription<NativeEvent> _eventSub;
+  final List<NativeEvent> _recentEvents = [];
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -27,6 +40,15 @@ class UsageProvider extends ChangeNotifier {
 
   /// `null` khi chưa kiểm tra xong lần nào.
   bool? get hasUsagePermission => _permissions?.usage;
+
+  /// Sự kiện service gửi lên khi màn hình đang mở, mới nhất trước.
+  List<NativeEvent> get recentEvents => List.unmodifiable(_recentEvents);
+
+  void _onEvent(NativeEvent event) {
+    _recentEvents.insert(0, event);
+    if (_recentEvents.length > maxRecentEvents) _recentEvents.removeLast();
+    _notify();
+  }
 
   /// Kiểm tra quyền rồi đọc số phút. Gọi lại khi người dùng quay về từ Cài đặt.
   Future<void> refresh() async {
@@ -114,6 +136,7 @@ class UsageProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _eventSub.cancel();
     super.dispose();
   }
 }

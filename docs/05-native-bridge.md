@@ -29,10 +29,16 @@
 ```json
 {"type": "lock_shown", "reason": "daily_limit|app_limit|blocked|schedule|paused|new_app", "packageName": "..."}
 {"type": "extra_time_requested", "minutes": 15, "reason": "Con làm bài tập"}
-{"type": "warning", "minutesLeft": 5}
+{"type": "warning", "minutesLeft": 5, "packageName": "..."}
 {"type": "app_installed", "packageName": "...", "appName": "..."}
 {"type": "usage_tick", "totalMin": 87}
 ```
+
+- **Đã có:** `lock_shown` (phát khi vừa chuyển sang khoá hoặc đổi lý do, không phát mỗi tick) và `warning`
+  (phát cùng thông báo "còn N phút"). Kotlin: `NativeEvents.kt`; Dart: `NativeBridge.events` → `LockShownEvent`, `WarningEvent`.
+  Các loại còn lại chưa phát; phía Dart bỏ qua loại chưa biết.
+- Sự kiện chỉ đến khi Flutter đang nghe. App đóng thì sự kiện bị bỏ, nên thứ cần lưu để báo phụ huynh
+  (ví dụ `permissionIncidents`) đi qua prefs/Firestore, không qua kênh này.
 
 ## Quy tắc
 

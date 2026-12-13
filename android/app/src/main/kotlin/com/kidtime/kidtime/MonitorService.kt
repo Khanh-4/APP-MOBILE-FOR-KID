@@ -121,7 +121,7 @@ class MonitorService : Service() {
             ?.takeUnless { it in exempt }
         val today = LocalDateTime.now()
         val decision = RuleEngine.decide(rules, today, totalMin, appMin, foreground)
-        applyLock(decision.lock)
+        applyLock(decision.lock, foreground)
         if (decision.lock == null && foreground != null) {
             maybeWarn(today.toLocalDate().toString(), foreground, decision.minutesLeft)
         }
@@ -189,11 +189,15 @@ class MonitorService : Service() {
      * ở MỌI tick (nó tự bỏ qua nếu đang hiện đúng lý do): nút trên overlay tự ẩn
      * nó, nên nếu chỉ post khi lý do đổi, con quay lại app thật nhanh sẽ né được khoá.
      */
-    private fun applyLock(reason: LockReason?) {
+    private fun applyLock(reason: LockReason?, packageName: String?) {
         if (reason == null) {
             if (shownLock != null) mainHandler.post { overlay.hide() }
         } else {
-            if (reason != shownLock) Log.i(TAG, "Khoá: ${reason.wire}")
+            if (reason != shownLock) {
+                // Chỉ báo khi vừa chuyển sang khoá / đổi lý do, không báo mỗi tick.
+                Log.i(TAG, "Khoá: ${reason.wire}")
+                NativeEvents.lockShown(reason, packageName)
+            }
             mainHandler.post { overlay.show(reason) }
         }
         shownLock = reason
@@ -217,6 +221,7 @@ class MonitorService : Service() {
             .setAutoCancel(true)
             .build()
         notificationManager().notify(WARNING_NOTIFICATION_ID, notification)
+        NativeEvents.warning(minutesLeft, pkg)
     }
 
     /**

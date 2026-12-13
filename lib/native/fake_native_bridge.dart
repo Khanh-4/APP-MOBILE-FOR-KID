@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'native_bridge.dart';
 
 /// [NativeBridge] giả trong bộ nhớ, cho test, emulator và iOS.
@@ -95,6 +97,14 @@ class FakeNativeBridge implements NativeBridge {
 
   @override
   Future<MonitoringStatus> getMonitoringStatus() async => monitoring;
+
+  final _events = StreamController<NativeEvent>.broadcast();
+
+  @override
+  Stream<NativeEvent> get events => _events.stream;
+
+  /// Giả lập service gửi một sự kiện (test, demo trên emulator).
+  void emit(NativeEvent event) => _events.add(event);
 
   /// Luật nhận được gần nhất qua [updateRules]; null nếu chưa nhận.
   Map<String, Object?>? rules;

@@ -12,6 +12,33 @@ const _noUsagePermission = PermissionStatus(
 );
 
 void main() {
+  test('keeps the latest native events, newest first', () async {
+    final bridge = FakeNativeBridge();
+    final provider = UsageProvider(bridge: bridge);
+    var notified = 0;
+    provider.addListener(() => notified++);
+
+    for (var i = 1; i <= UsageProvider.maxRecentEvents + 1; i++) {
+      bridge.emit(WarningEvent(minutesLeft: i));
+    }
+    bridge.emit(const LockShownEvent(reason: 'paused'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(provider.recentEvents, hasLength(UsageProvider.maxRecentEvents));
+    expect(provider.recentEvents.first, const LockShownEvent(reason: 'paused'));
+    expect(notified, UsageProvider.maxRecentEvents + 2);
+    provider.dispose();
+  });
+
+  test('stops listening to native events after dispose', () async {
+    final bridge = FakeNativeBridge();
+    UsageProvider(bridge: bridge).dispose();
+
+    // Không còn ai nghe: emit sau dispose không được gọi notifyListeners.
+    bridge.emit(const WarningEvent(minutesLeft: 1));
+    await Future<void>.delayed(Duration.zero);
+  });
+
   test('refresh loads usage when permission is granted', () async {
     final provider = UsageProvider(bridge: FakeNativeBridge());
 

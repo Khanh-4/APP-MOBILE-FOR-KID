@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -38,6 +39,13 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONTROL_CHANNEL)
             .setMethodCallHandler(::onControlCall)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, NativeEvents.CHANNEL)
+            .setStreamHandler(NativeEvents)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        NativeEvents.detach()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onDestroy() {
