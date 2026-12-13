@@ -92,6 +92,8 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
       children: [
+        _MonitoringSwitch(provider: provider),
+        const SizedBox(height: 14),
         AppCard(
           radius: 28,
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
@@ -146,6 +148,42 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 8),
         ],
       ],
+    );
+  }
+}
+
+/// Bật/tắt foreground service để thử trên máy thật (tuần 2).
+class _MonitoringSwitch extends StatelessWidget {
+  const _MonitoringSwitch({required this.provider});
+
+  /// Hồ sơ con mẫu trong `FakeChildRepository`; sẽ thay bằng childId thật
+  /// sau khi liên kết QR (FR-03, Hợp).
+  static const _demoChildId = 'child-an';
+
+  final UsageProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final monitoring = provider.monitoring;
+    final tick = monitoring.lastTickAt;
+    final subtitle = monitoring.running
+        ? 'Đang chạy nền · lần đo cuối: ${monitoring.lastTotalMinutes} phút'
+              '${tick == null ? '' : ' lúc ${tick.hour}:${tick.minute.toString().padLeft(2, '0')}'}'
+        : 'Tắt';
+    return AppCard(
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: SwitchListTile(
+        title: const Text(
+          'Giám sát nền',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(subtitle),
+        value: monitoring.enabled,
+        onChanged: (on) => on
+            ? provider.startMonitoring(_demoChildId)
+            : provider.stopMonitoring(),
+      ),
     );
   }
 }

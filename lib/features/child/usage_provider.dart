@@ -15,11 +15,15 @@ class UsageProvider extends ChangeNotifier {
   String? _errorMessage;
   PermissionStatus? _permissions;
   UsageToday? _usage;
+  MonitoringStatus _monitoring = MonitoringStatus.off;
   bool _disposed = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   UsageToday? get usage => _usage;
+
+  /// Trạng thái foreground service giám sát (FR-05).
+  MonitoringStatus get monitoring => _monitoring;
 
   /// `null` khi chưa kiểm tra xong lần nào.
   bool? get hasUsagePermission => _permissions?.usage;
@@ -33,6 +37,7 @@ class UsageProvider extends ChangeNotifier {
     try {
       _permissions = await _bridge.getPermissionStatus();
       _usage = _permissions!.usage ? await _bridge.getUsageToday() : null;
+      _monitoring = await _bridge.getMonitoringStatus();
     } on NativeBridgeException catch (e) {
       _usage = null;
       _errorMessage = e.code == NativeBridgeException.permissionDenied
@@ -41,6 +46,45 @@ class UsageProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       _notify();
+    }
+  }
+
+  /// Bật giám sát nền cho [childId]. Trả về `false` và đặt [errorMessage]
+  /// nếu native từ chối (ví dụ chưa bật Usage Access).
+  Future<bool> startMonitoring(String childId) async {
+    try {
+      await _bridge.startMonitoring(childId);
+      _errorMessage = null;
+      return true;
+    } on NativeBridgeException catch (e) {
+      _errorMessage = 'Không bật được giám sát (${e.code}).';
+      return false;
+    } finally {
+      _monitoring = await _readMonitoring();
+      _notify();
+    }
+  }
+
+  /// Tắt giám sát; trả về `false` khi PIN bị từ chối.
+  Future<bool> stopMonitoring({String? pin}) async {
+    bool stopped;
+    try {
+      stopped = await _bridge.stopMonitoring(pin: pin);
+      _errorMessage = stopped ? null : 'PIN không đúng.';
+    } on NativeBridgeException catch (e) {
+      stopped = false;
+      _errorMessage = 'Không tắt được giám sát (${e.code}).';
+    }
+    _monitoring = await _readMonitoring();
+    _notify();
+    return stopped;
+  }
+
+  Future<MonitoringStatus> _readMonitoring() async {
+    try {
+      return await _bridge.getMonitoringStatus();
+    } on NativeBridgeException {
+      return _monitoring;
     }
   }
 

@@ -19,8 +19,9 @@ import java.util.concurrent.Executors
 
 /**
  * Cửa vào phía native. Kênh `kidtime/control` theo hợp đồng
- * `docs/05-native-bridge.md`; spike tuần 1 mới làm 3 method:
- * `getPermissionStatus`, `openPermissionSettings`, `getUsageToday`.
+ * `docs/05-native-bridge.md`. Đã có: `getPermissionStatus`,
+ * `openPermissionSettings`, `getUsageToday`, `startMonitoring`,
+ * `stopMonitoring`, `getMonitoringStatus`.
  */
 class MainActivity : FlutterActivity() {
 
@@ -60,8 +61,41 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+            "startMonitoring" -> startMonitoring(call.argument("childId"), result)
+            "stopMonitoring" -> {
+                val allowed = MonitorPrefs(this).canStop(call.argument("pin"))
+                if (allowed) MonitorService.stop(this)
+                result.success(allowed)
+            }
+            "getMonitoringStatus" -> result.success(monitoringStatus())
             else -> result.notImplemented()
         }
+    }
+
+    private fun startMonitoring(childId: String?, result: MethodChannel.Result) {
+        if (childId.isNullOrBlank()) {
+            result.error("BAD_ARGS", "Thiếu childId", null)
+            return
+        }
+        // Không có Usage Access thì service chạy cũng không đo được gì.
+        if (!usageReader.hasPermission()) {
+            result.error("PERMISSION_DENIED", "Usage Access chưa được bật", null)
+            return
+        }
+        runCatching { MonitorService.start(this, childId) }
+            .onSuccess { result.success(null) }
+            .onFailure { result.error("START_FAILED", it.toString(), null) }
+    }
+
+    private fun monitoringStatus(): Map<String, Any?> {
+        val prefs = MonitorPrefs(this)
+        return mapOf(
+            "enabled" to prefs.enabled,
+            "running" to MonitorService.isRunning,
+            "childId" to prefs.childId,
+            "lastTotalMin" to prefs.lastTotalMin,
+            "lastTickAt" to prefs.lastTickAt,
+        )
     }
 
     private fun permissionStatus(): Map<String, Any> {

@@ -31,6 +31,14 @@ class FakeNativeBridge implements NativeBridge {
   /// Các trang cài đặt đã được mở, theo thứ tự (để test kiểm tra).
   final List<PermissionType> openedSettings = [];
 
+  MonitoringStatus monitoring = MonitoringStatus.off;
+
+  /// `false` để giả lập PIN sai khi gọi [stopMonitoring].
+  bool allowStop = true;
+
+  /// PIN nhận được ở các lần gọi [stopMonitoring].
+  final List<String?> stopPins = [];
+
   @override
   Future<PermissionStatus> getPermissionStatus() async => permissions;
 
@@ -46,4 +54,28 @@ class FakeNativeBridge implements NativeBridge {
     }
     return usage;
   }
+
+  @override
+  Future<void> startMonitoring(String childId) async {
+    if (!permissions.usage) {
+      throw const NativeBridgeException(NativeBridgeException.permissionDenied);
+    }
+    monitoring = MonitoringStatus(
+      enabled: true,
+      running: true,
+      childId: childId,
+      lastTotalMinutes: usage.totalMinutes,
+    );
+  }
+
+  @override
+  Future<bool> stopMonitoring({String? pin}) async {
+    stopPins.add(pin);
+    if (!allowStop) return false;
+    monitoring = MonitoringStatus.off;
+    return true;
+  }
+
+  @override
+  Future<MonitoringStatus> getMonitoringStatus() async => monitoring;
 }

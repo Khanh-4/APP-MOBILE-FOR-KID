@@ -27,6 +27,20 @@ class MethodChannelNativeBridge implements NativeBridge {
     return UsageToday.fromMap(map ?? const {});
   }
 
+  @override
+  Future<void> startMonitoring(String childId) =>
+      _invoke<void>('startMonitoring', {'childId': childId});
+
+  @override
+  Future<bool> stopMonitoring({String? pin}) async =>
+      await _invoke<bool>('stopMonitoring', {'pin': pin}) ?? false;
+
+  @override
+  Future<MonitoringStatus> getMonitoringStatus() async {
+    final map = await _invoke<Map<Object?, Object?>>('getMonitoringStatus');
+    return map == null ? MonitoringStatus.off : MonitoringStatus.fromMap(map);
+  }
+
   /// Đổi [PlatformException] thành [NativeBridgeException] để tầng trên
   /// không phụ thuộc vào `package:flutter/services.dart`.
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
