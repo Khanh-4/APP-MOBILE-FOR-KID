@@ -14,7 +14,8 @@
 | Method | Tham số | Trả về | Mô tả |
 |---|---|---|---|
 | `getPermissionStatus` | — | `{usage, overlay, notifications, batteryIgnored: bool, location: "none"/"foreground"/"always"}` | FR-04 |
-| `openPermissionSettings` | `{type: "usage"/"overlay"/"battery"}` | `void` | Mở trang cài đặt tương ứng |
+| `openPermissionSettings` | `{type: "usage"/"overlay"/"notifications"/"battery"}` | `void` | Mở trang cài đặt tương ứng; `battery` hiện hộp thoại "cho phép chạy nền" |
+| `requestNotificationPermission` | — | `bool` | Android 13+: hộp thoại xin `POST_NOTIFICATIONS`; `false` nếu bị từ chối (khi đó mở `openPermissionSettings` loại `notifications`) |
 | `getInstalledApps` | — | `[{packageName, appName, iconBase64, isSystem}]` | FR-07, FR-12 |
 | `getUsageToday` | — | `{totalMin, apps: {pkg: min}}` | FR-05 |
 | `getUsageRange` | `{from, to}` (`yyyy-MM-dd`) | `{date: {totalMin, apps}}` | Đồng bộ bù khi offline |

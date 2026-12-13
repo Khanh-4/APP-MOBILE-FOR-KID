@@ -48,7 +48,7 @@ flowchart TD
 | 11 | Bản đồ + vùng an toàn | PH | FR-13 | Trân | ☐ |
 | 12 | Cài đặt PH (PIN, vân tay, thông báo) | PH | FR-16, FR-17 | Trân | ☐ |
 | 13 | Quét QR | Con | FR-03 | Hợp | ☐ |
-| 14 | Cấp quyền từng bước | Con | FR-04 | Khánh | ☐ |
+| 14 | Cấp quyền từng bước | Con | FR-04 | Khánh | ☑ |
 | 15 | Trang chính máy con (giờ còn lại, SOS) | Con | FR-05, FR-14 | Khánh (+ Trân nút SOS) | ☐ |
 | 16 | Màn hình khóa (overlay native) | Con | FR-09 | Khánh | ☐ |
 | 17 | Xin thêm giờ | Con | FR-11 | Khánh | ☐ |

@@ -47,6 +47,23 @@ class FakeNativeBridge implements NativeBridge {
     openedSettings.add(type);
   }
 
+  /// `true` để giả lập con bấm "Không cho phép" ở hộp thoại thông báo.
+  bool denyNotificationDialog = false;
+
+  @override
+  Future<bool> requestNotificationPermission() async {
+    if (!denyNotificationDialog) {
+      permissions = PermissionStatus(
+        usage: permissions.usage,
+        overlay: permissions.overlay,
+        notifications: true,
+        batteryIgnored: permissions.batteryIgnored,
+        location: permissions.location,
+      );
+    }
+    return permissions.notifications;
+  }
+
   @override
   Future<UsageToday> getUsageToday() async {
     if (!permissions.usage) {

@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    // Kết quả `requestNotificationPermission` chờ onRequestPermissionsResult.
+    private var pendingNotificationResult: MethodChannel.Result? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONTROL_CHANNEL)
@@ -68,6 +71,7 @@ class MainActivity : FlutterActivity() {
                 result.success(allowed)
             }
             "getMonitoringStatus" -> result.success(monitoringStatus())
+            "requestNotificationPermission" -> requestNotificationPermission(result)
             else -> result.notImplemented()
         }
     }
@@ -126,21 +130,79 @@ class MainActivity : FlutterActivity() {
 
     private fun openPermissionSettings(type: String?, result: MethodChannel.Result) {
         val packageUri = Uri.parse("package:$packageName")
-        val intent = when (type) {
-            "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-            "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri)
-            "battery" -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        // Thử lần lượt: intent đúng nhất trước, trang chung hơn sau (một số máy
+        // Xiaomi/Oppo không có trang riêng).
+        val intents = when (type) {
+            "usage" -> listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            "overlay" -> listOf(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri))
+            "notifications" -> listOf(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+            )
+            // Hộp thoại "Cho phép chạy nền" ngay trong app, thay vì bắt tìm app trong danh sách.
+            "battery" -> listOf(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            )
             else -> {
-                result.error("BAD_ARGS", "type phải là usage/overlay/battery, nhận: $type", null)
+                result.error(
+                    "BAD_ARGS",
+                    "type phải là usage/overlay/notifications/battery, nhận: $type",
+                    null,
+                )
                 return
             }
         }
-        runCatching { startActivity(intent) }
-            .onSuccess { result.success(null) }
-            .onFailure { result.error("NO_SETTINGS_SCREEN", it.message, null) }
+        val opened = intents.any { intent -> runCatching { startActivity(intent) }.isSuccess }
+        if (opened) {
+            result.success(null)
+        } else {
+            result.error("NO_SETTINGS_SCREEN", "Không mở được trang cài đặt cho $type", null)
+        }
     }
+
+    /**
+     * Android 13+: hiện hộp thoại xin POST_NOTIFICATIONS và trả về đã cấp hay chưa.
+     * Nếu con đã từ chối hẳn, hệ thống không hiện hộp thoại mà trả về `false`
+     * ngay; khi đó Dart mở trang cài đặt thông báo.
+     */
+    private fun requestNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(notificationsEnabled())
+            return
+        }
+        if (pendingNotificationResult != null) {
+            result.error("BUSY", "Đang chờ hộp thoại quyền thông báo", null)
+            return
+        }
+        pendingNotificationResult = result
+        requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            REQUEST_NOTIFICATIONS,
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+        pendingNotificationResult?.success(notificationsEnabled())
+        pendingNotificationResult = null
+    }
+
+    private fun notificationsEnabled(): Boolean =
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .areNotificationsEnabled()
 
     private companion object {
         const val CONTROL_CHANNEL = "kidtime/control"
+        const val REQUEST_NOTIFICATIONS = 2001
     }
 }

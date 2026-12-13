@@ -6,7 +6,7 @@
 library;
 
 /// Trang cài đặt hệ thống mà người dùng phải tự bật quyền.
-enum PermissionType { usage, overlay, battery }
+enum PermissionType { usage, overlay, notifications, battery }
 
 /// Mức quyền vị trí: chưa cấp, chỉ khi mở app, hoặc luôn cho phép.
 enum LocationPermission { none, foreground, always }
@@ -171,6 +171,11 @@ abstract interface class NativeBridge {
 
   /// Mở trang cài đặt để người dùng tự bật quyền [type].
   Future<void> openPermissionSettings(PermissionType type);
+
+  /// Hiện hộp thoại xin quyền thông báo (Android 13+). Trả về `true` nếu đã
+  /// được cấp. `false` khi con từ chối hoặc hệ thống không hiện hộp thoại nữa
+  /// (đã từ chối hẳn); khi đó cần [openPermissionSettings].
+  Future<bool> requestNotificationPermission();
 
   /// Ném [NativeBridgeException] với code [NativeBridgeException.permissionDenied]
   /// khi chưa bật Usage Access.
