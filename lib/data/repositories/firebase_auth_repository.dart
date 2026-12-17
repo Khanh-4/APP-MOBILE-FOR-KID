@@ -1,14 +1,19 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import 'auth_repository.dart';
 
-/// [AuthRepository] chạy thật trên Firebase Authentication (email/mật khẩu).
+/// [AuthRepository] chạy thật trên Firebase Authentication: email/mật khẩu
+/// cho phụ huynh, ẩn danh cho máy con.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({FirebaseAuth? auth})
-    : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
 
   @override
   Stream<AppUser?> authStateChanges() {
@@ -21,6 +26,7 @@ class FirebaseAuthRepository implements AuthRepository {
               uid: user.uid,
               email: user.email ?? '',
               displayName: user.displayName,
+              isAnonymous: user.isAnonymous,
             ),
     );
   }
@@ -46,7 +52,19 @@ class FirebaseAuthRepository implements AuthRepository {
         email: email.trim(),
         password: password,
       );
-      await credential.user?.updateDisplayName(displayName.trim());
+      final user = credential.user!;
+      await user.updateDisplayName(displayName.trim());
+      // Hồ sơ phụ huynh users/{uid} (docs/04-data-model.md). Tài khoản đã tạo
+      // xong; lỗi ghi hồ sơ không được làm hỏng việc đăng ký.
+      try {
+        await _db.collection('users').doc(user.uid).set({
+          'displayName': displayName.trim(),
+          'email': email.trim(),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        debugPrint('Không ghi được users/${user.uid}: $e');
+      }
     });
   }
 
@@ -61,6 +79,15 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<String> signInAsDevice() async {
+    final current = _auth.currentUser;
+    if (current != null && current.isAnonymous) return current.uid;
+    late final UserCredential credential;
+    await _guard(() async => credential = await _auth.signInAnonymously());
+    return credential.user!.uid;
+  }
 
   /// Đổi [FirebaseAuthException] thành [AuthFailure] để tầng trên không phải
   /// biết mã lỗi của Firebase.
@@ -88,6 +115,7 @@ AuthErrorCode authErrorFromFirebase(String code) => switch (code) {
   'user-disabled' => AuthErrorCode.userDisabled,
   'too-many-requests' => AuthErrorCode.tooManyRequests,
   'network-request-failed' => AuthErrorCode.network,
-  'operation-not-allowed' => AuthErrorCode.notEnabled,
+  'operation-not-allowed' ||
+  'admin-restricted-operation' => AuthErrorCode.notEnabled,
   _ => AuthErrorCode.unknown,
 };

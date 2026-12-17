@@ -38,7 +38,11 @@ class FakeAuthRepository implements AuthRepository {
         controller.add(_current);
         forward = _changes.stream.listen(controller.add);
       },
-      onCancel: () => forward?.cancel(),
+      // Không trả Future của cancel(): Stream.first sẽ chờ nó và làm treo
+      // testWidgets (Future đó hoàn tất ngoài vùng thời gian giả).
+      onCancel: () {
+        forward?.cancel();
+      },
     );
     return controller.stream;
   }
@@ -95,6 +99,20 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async => _emit(null);
+
+  @override
+  Future<String> signInAsDevice() async {
+    _throwIfQueued();
+    final current = _current;
+    if (current != null && current.isAnonymous) return current.uid;
+    final device = AppUser(
+      uid: 'fake-device-${_nextId++}',
+      email: '',
+      isAnonymous: true,
+    );
+    _emit(device);
+    return device.uid;
+  }
 
   Future<void> dispose() => _changes.close();
 
