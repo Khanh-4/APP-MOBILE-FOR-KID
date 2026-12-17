@@ -6,6 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/child_profile.dart';
 import '../auth/auth_state_provider.dart';
+import '../pairing/child_avatars.dart';
+import '../requests/requests_button.dart';
 import 'children_provider.dart';
 
 /// Dashboard phụ huynh (FR-06, người phụ trách: Trân).
@@ -36,6 +38,8 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          // FR-11, FR-12 (Hợp): yêu cầu của con đang chờ duyệt.
+          const RequestsButton(),
           // FR-01 (Hợp): đăng xuất; ParentGate tự quay về màn đăng nhập.
           IconButton(
             tooltip: 'Đăng xuất',
@@ -81,13 +85,6 @@ class _ChildCard extends StatelessWidget {
 
   final ChildProfile child;
 
-  /// Chữ cái đầu của tên gọi (từ cuối trong tên tiếng Việt): "Bé An" → "A".
-  static String _initial(String name) {
-    final words = name.trim().split(RegExp(r'\s+'));
-    final given = words.last;
-    return given.isEmpty ? '?' : given.characters.first.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final paired = child.isPaired;
@@ -103,23 +100,8 @@ class _ChildCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: paired ? AppColors.primarySoft : AppColors.accentSoft,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              _initial(child.name),
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: paired ? AppColors.primary : AppColors.accentDeep,
-              ),
-            ),
-          ),
+          // Hợp (FR-03): avatar đã chọn, hoặc chữ cái đầu của tên.
+          ChildAvatar(child: child),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

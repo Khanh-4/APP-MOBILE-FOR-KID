@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/repositories/child_repository.dart';
 import '../auth/auth_state_provider.dart';
 import 'add_child_provider.dart';
+import 'child_avatars.dart';
 
 /// Thêm hồ sơ con (màn 5 trong docs/06-screens.md, FR-03; người phụ trách:
 /// Hợp). Lưu xong thì chuyển thẳng sang màn hiện mã QR để liên kết máy.
@@ -31,6 +32,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   int? _birthYear;
+  String? _avatar;
 
   /// Trẻ từ 2 tới 17 tuổi.
   static List<int> _years() {
@@ -50,6 +52,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
     final child = await context.read<AddChildProvider>().add(
       name: _name.text,
       birthYear: _birthYear!,
+      avatar: _avatar,
     );
     if (child == null || !mounted) return;
     Navigator.pushReplacementNamed(
@@ -105,6 +108,16 @@ class _AddChildScreenState extends State<AddChildScreen> {
                     ? null
                     : (y) => setState(() => _birthYear = y),
                 validator: (y) => y == null ? 'Chọn năm sinh' : null,
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Chọn avatar (không bắt buộc)',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 10),
+              AvatarPicker(
+                selected: _avatar,
+                onChanged: (key) => setState(() => _avatar = key),
               ),
               if (error != null) ...[
                 const SizedBox(height: 16),

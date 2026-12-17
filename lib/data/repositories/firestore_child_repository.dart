@@ -37,11 +37,13 @@ class FirestoreChildRepository implements ChildRepository {
     required String parentUid,
     required String name,
     required int birthYear,
+    String? avatar,
   }) async {
     final ref = await _children.add({
       'parentUid': parentUid,
       'name': name.trim(),
       'birthYear': birthYear,
+      'avatar': ?avatar,
       'paused': false,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -50,6 +52,7 @@ class FirestoreChildRepository implements ChildRepository {
       parentUid: parentUid,
       name: name.trim(),
       birthYear: birthYear,
+      avatar: avatar,
     );
   }
 
@@ -68,6 +71,7 @@ class FirestoreChildRepository implements ChildRepository {
       parentUid: data['parentUid'] as String? ?? '',
       name: data['name'] as String? ?? '',
       birthYear: birthYear is num ? birthYear.toInt() : 0,
+      avatar: data['avatar'] is String ? data['avatar'] as String : null,
       deviceUid: data['deviceUid'] as String?,
       deviceName: data['deviceName'] as String?,
       batteryLevel: battery is num ? battery.toInt() : null,

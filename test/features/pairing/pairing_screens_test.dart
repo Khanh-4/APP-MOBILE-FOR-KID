@@ -85,6 +85,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('${DateTime.now().year - 8}').last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('🐰'));
+    await tester.tap(find.text('🐰'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Tiếp tục'));
     await tester.tap(find.text('Tiếp tục'));
     await pumpUntil(tester, find.byType(QrImageView));
 
@@ -92,6 +96,7 @@ void main() {
     expect(find.byType(QrImageView), findsOneWidget);
     final added = await children.watchChildren('p1').first;
     expect(added.single.name, 'Bé An');
+    expect(added.single.avatar, 'rabbit');
 
     // Máy con quét mã.
     final code = pairing.codeOf('AAAAA2')!;
@@ -122,6 +127,7 @@ void main() {
     navigator.pushNamed(AppRoutes.addChild);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Tiếp tục'));
     await tester.tap(find.text('Tiếp tục'));
     await tester.pump();
 

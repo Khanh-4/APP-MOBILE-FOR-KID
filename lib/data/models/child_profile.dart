@@ -10,6 +10,7 @@ class ChildProfile {
     required this.parentUid,
     required this.name,
     required this.birthYear,
+    this.avatar,
     this.deviceUid,
     this.deviceName,
     this.batteryLevel,
@@ -21,6 +22,9 @@ class ChildProfile {
   final String parentUid;
   final String name;
   final int birthYear;
+
+  /// Khóa avatar có sẵn (`ChildAvatars`), ví dụ `cat`; `null` = chưa chọn.
+  final String? avatar;
 
   /// uid ẩn danh của máy con, gán khi liên kết bằng QR (FR-03).
   final String? deviceUid;
@@ -38,6 +42,7 @@ class ChildProfile {
   ChildProfile copyWith({
     String? name,
     int? birthYear,
+    String? avatar,
     String? deviceUid,
     String? deviceName,
     int? batteryLevel,
@@ -49,6 +54,7 @@ class ChildProfile {
       parentUid: parentUid,
       name: name ?? this.name,
       birthYear: birthYear ?? this.birthYear,
+      avatar: avatar ?? this.avatar,
       deviceUid: deviceUid ?? this.deviceUid,
       deviceName: deviceName ?? this.deviceName,
       batteryLevel: batteryLevel ?? this.batteryLevel,
@@ -64,6 +70,7 @@ class ChildProfile {
       other.parentUid == parentUid &&
       other.name == name &&
       other.birthYear == birthYear &&
+      other.avatar == avatar &&
       other.deviceUid == deviceUid &&
       other.deviceName == deviceName &&
       other.batteryLevel == batteryLevel &&
@@ -76,6 +83,7 @@ class ChildProfile {
     parentUid,
     name,
     birthYear,
+    avatar,
     deviceUid,
     deviceName,
     batteryLevel,
