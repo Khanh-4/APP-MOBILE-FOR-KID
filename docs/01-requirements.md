@@ -16,12 +16,12 @@
 |---|---|---|---|---|---|---|
 | FR-01 | Tài khoản | Phụ huynh đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu và Google; quên mật khẩu | PH | Must | Hợp | Đang làm: email/mật khẩu xong, Google chưa |
 | FR-02 | Tài khoản | Lần đầu mở app, chọn vai trò máy (Phụ huynh / Trẻ em); vai trò lưu cục bộ | Cả hai | Must | Hợp | Chưa làm |
-| FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Chưa làm |
+| FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Đã làm (tên + năm sinh, chưa có avatar) |
 | FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Chưa làm |
 | FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Chưa làm |
 | FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Chưa làm |
-| FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Chưa làm |
-| FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Chưa làm |
+| FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Đã làm phía PH (lưu Firestore); máy con chưa nhận |
+| FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Đã làm phía PH (lưu Firestore); máy con chưa nhận |
 | FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Đã làm phía máy con; chờ nhận luật từ Firestore |
 | FR-10 | Khóa | PH bấm "Tạm dừng" để khóa/mở toàn bộ máy con ngay lập tức | Cả hai | Must | Hợp + Khánh | Chưa làm |
 | FR-11 | Yêu cầu | Con gửi yêu cầu thêm 15/30/60 phút kèm lý do; PH duyệt/từ chối; kết quả áp dụng ngay | Cả hai | Must | Hợp + Khánh | Chưa làm |

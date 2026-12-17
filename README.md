@@ -19,16 +19,17 @@ Phía con chỉ hỗ trợ Android, vì muốn giới hạn thời gian dùng m�
 
 ## Trạng thái hiện tại
 
-Project đang ở giai đoạn đầu. App chạy được và có giao diện, nhưng **chưa có backend**: mọi dữ liệu là dữ liệu mẫu (fake repository) nằm trong bộ nhớ.
+Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Phía con vẫn hiển thị dữ liệu mẫu và chưa nhận luật từ Firestore.
 
 | Phần | Trạng thái |
 |---|---|
 | Màn hình chọn vai trò (phụ huynh / con) | Có giao diện |
-| Dashboard phụ huynh: danh sách con, tạm dừng máy | Có giao diện; danh sách con còn trống vì chưa có Firestore |
+| Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore; chưa có thời gian dùng thật |
 | Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm; đăng nhập bằng Google chưa làm |
-| Liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
+| Thêm hồ sơ con, liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
+| Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con chưa đọc luật này |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
 | Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
@@ -85,9 +86,14 @@ Nếu thiếu bước này, `flutter run` sẽ báo không tìm thấy `firebase
 Khi app mở lên:
 
 - Chọn **"Tôi là phụ huynh"**, rồi đăng ký tài khoản (hoặc đăng nhập) để vào dashboard. Tài khoản lưu thật trên Firebase Auth của project.
-- Chọn **"Đây là máy của con"** để xem màn hình chính của con. Bấm vào một app trong danh sách để xem màn hình khoá.
+- Phụ huynh bấm **Thêm con**, nhập tên và năm sinh, app hiện mã QR. Trên máy con chọn **"Đây là máy của con"**, quét mã (hoặc gõ mã) để liên kết. Xong thì bấm vào tên con trên dashboard để đặt luật.
+- Sau khi liên kết, máy con vào màn hình chính (còn dữ liệu mẫu). Bấm vào một app trong danh sách để xem màn hình khoá.
 
-Phía phụ huynh cần tài khoản; phía con chưa cần. Project Firebase phải bật cách đăng nhập **Email/Password** (Firebase Console → Authentication → Sign-in method).
+Project Firebase phải bật hai cách đăng nhập **Email/Password** (phụ huynh) và **Anonymous** (máy con) ở Firebase Console → Authentication → Sign-in method, và phải deploy luật bảo mật trong [irestore.rules](firestore.rules):
+
+```bash
+firebase deploy --only firestore:rules
+```
 
 > **Dùng WSL trên Windows:** đừng chạy `flutter pub get` trong WSL rồi mở project bằng Android Studio trên Windows. WSL ghi đường dẫn Linux vào `.dart_tool/package_config.json`, khiến Android Studio báo hàng trăm lỗi. Nếu lỡ chạy rồi, chạy lại `flutter pub get` bằng Flutter trên Windows là hết.
 
@@ -120,8 +126,8 @@ cd android
 ## Công nghệ và cấu trúc
 
 - **Flutter** + **Provider**: dùng duy nhất Provider để quản lý state cho cả app.
-- **Repository pattern**: giao diện chỉ phụ thuộc vào interface. Hiện dùng bản giả (`Fake…Repository`); sau này sẽ thay bằng bản Firestore mà không phải sửa giao diện.
-- **Firebase** (Auth, Firestore): đăng nhập email/mật khẩu đã dùng Firebase Auth; đồng bộ dữ liệu (Firestore) chưa làm.
+- **Repository pattern**: giao diện chỉ phụ thuộc vào interface. `main.dart` dùng bản Firestore (`Firestore…Repository`), test dùng bản giả (`Fake…Repository`) và `fake_cloud_firestore`.
+- **Firebase** (Auth, Firestore): đăng nhập email/mật khẩu và ẩn danh (máy con); Firestore lưu hồ sơ con, mã liên kết và luật. Thời gian dùng, yêu cầu, vị trí chưa đồng bộ.
 
 ```
 lib/
