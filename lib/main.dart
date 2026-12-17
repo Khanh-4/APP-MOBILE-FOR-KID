@@ -7,6 +7,7 @@ import 'data/local/device_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/firestore_child_repository.dart';
 import 'data/repositories/firestore_pairing_repository.dart';
+import 'data/repositories/firestore_request_repository.dart';
 import 'data/repositories/firestore_rules_repository.dart';
 // Sinh bằng `flutterfire configure`, không có trong repo (xem README).
 import 'firebase_options.dart';
@@ -26,6 +27,10 @@ Future<void> main() async {
       ? MethodChannelNativeBridge()
       : FakeNativeBridge();
 
+  // FR-02: đọc vai trò đã lưu để mở thẳng màn phụ huynh hoặc màn của con.
+  final deviceStore = SharedPrefsDeviceStore();
+  final initialRole = await startupRole(deviceStore);
+
   // Repository thật (Firebase Auth + Firestore) chỉ chọn tại đây; test dùng
   // các bản Fake* với cùng interface.
   runApp(
@@ -34,8 +39,10 @@ Future<void> main() async {
       childRepository: FirestoreChildRepository(),
       pairingRepository: FirestorePairingRepository(),
       rulesRepository: FirestoreRulesRepository(),
-      deviceStore: SharedPrefsDeviceStore(),
+      requestRepository: FirestoreRequestRepository(),
+      deviceStore: deviceStore,
       nativeBridge: nativeBridge,
+      initialRole: initialRole,
     ),
   );
 }

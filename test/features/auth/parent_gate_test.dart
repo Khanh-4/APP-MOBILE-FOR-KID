@@ -5,6 +5,7 @@ import 'package:kidtime/data/models/child_profile.dart';
 import 'package:kidtime/data/repositories/child_repository.dart';
 import 'package:kidtime/data/repositories/fake_auth_repository.dart';
 import 'package:kidtime/data/repositories/fake_child_repository.dart';
+import 'package:kidtime/data/repositories/request_repository.dart';
 import 'package:kidtime/features/auth/auth_state_provider.dart';
 import 'package:kidtime/features/auth/login_screen.dart';
 import 'package:kidtime/features/auth/parent_gate.dart';
@@ -30,6 +31,7 @@ void main() {
       MultiProvider(
         providers: [
           Provider<ChildRepository>.value(value: children),
+          Provider<RequestRepository>.value(value: FakeRequestRepository()),
           ChangeNotifierProvider(
             create: (_) => AuthStateProvider(repository: auth),
           ),

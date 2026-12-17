@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../requests/child_request_sender.dart';
 
 /// Nội dung một yêu cầu xin thêm giờ (FR-11) trước khi gửi.
 class ExtraTimeRequestDraft {
@@ -14,8 +16,8 @@ class ExtraTimeRequestDraft {
 /// Form xin thêm giờ: chọn số phút, chọn lý do, gửi. Sau khi gửi hiện trạng
 /// thái "đang chờ". Dùng ở màn khóa ([dark] = true) và ở trang chính máy con.
 ///
-/// Việc ghi yêu cầu lên Firestore do [onSubmitted] đảm nhận (repository của
-/// module yêu cầu – Hợp); form này chỉ lo giao diện.
+/// Việc ghi yêu cầu lên Firestore do [onSubmitted] đảm nhận; bỏ trống thì
+/// form dùng `ChildRequestSender` của module yêu cầu (Hợp).
 class ExtraTimeRequestForm extends StatefulWidget {
   const ExtraTimeRequestForm({super.key, this.dark = false, this.onSubmitted});
 
@@ -43,9 +45,27 @@ class _ExtraTimeRequestFormState extends State<ExtraTimeRequestForm> {
       widget.dark ? AppColors.lockTextMuted : AppColors.childTextMuted;
 
   void _submit() {
-    widget.onSubmitted?.call(
-      ExtraTimeRequestDraft(minutes: _minutes, reason: _reason),
-    );
+    final draft = ExtraTimeRequestDraft(minutes: _minutes, reason: _reason);
+    final onSubmitted = widget.onSubmitted;
+    if (onSubmitted != null) {
+      onSubmitted(draft);
+    } else {
+      // FR-11 (Hợp): không truyền onSubmitted thì gửi thẳng lên Firestore qua
+      // ChildRequestSender đăng ký ở app.dart (test không có thì bỏ qua).
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      context
+          .read<ChildRequestSender?>()
+          ?.sendExtraTime(minutes: draft.minutes, reason: draft.reason)
+          .catchError((Object e) {
+            debugPrint('Gửi yêu cầu thêm giờ thất bại: $e');
+            if (mounted) setState(() => _sent = false);
+            messenger?.showSnackBar(
+              const SnackBar(
+                content: Text('Chưa gửi được. Kiểm tra mạng rồi thử lại nhé.'),
+              ),
+            );
+          });
+    }
     setState(() => _sent = true);
   }
 

@@ -71,10 +71,26 @@ service cloud.firestore {
         allow read: if isParentOf(childId) || isDeviceOf(childId);
         allow write: if isDeviceOf(childId);
       }
+      // FR-11, FR-12: máy con chỉ tạo yêu cầu "pending"; phụ huynh chỉ đổi
+      // trạng thái sang approved/denied (kết quả ghi vào rules/current).
       match /requests/{requestId} {
         allow read: if isParentOf(childId) || isDeviceOf(childId);
-        allow create: if isDeviceOf(childId);
-        allow update, delete: if isParentOf(childId);
+        allow create: if isDeviceOf(childId)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.type in ['extra_time', 'new_app']
+          && request.resource.data.keys().hasOnly([
+               'type', 'minutes', 'packageName', 'appName', 'reason',
+               'status', 'createdAt'])
+          && (request.resource.data.type != 'extra_time'
+              || (request.resource.data.minutes is int
+                  && request.resource.data.minutes > 0
+                  && request.resource.data.minutes <= 120));
+        allow update: if isParentOf(childId)
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'denied']
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'resolvedAt']);
+        allow delete: if isParentOf(childId);
       }
       match /events/{eventId} {
         allow read, update, delete: if isParentOf(childId);

@@ -62,12 +62,14 @@ class FakeChildRepository implements ChildRepository {
     required String parentUid,
     required String name,
     required int birthYear,
+    String? avatar,
   }) async {
     final child = ChildProfile(
       id: 'fake-child-${_nextId++}',
       parentUid: parentUid,
       name: name.trim(),
       birthYear: birthYear,
+      avatar: avatar,
     );
     _children = List.unmodifiable([..._children, child]);
     _changes.add(_children);

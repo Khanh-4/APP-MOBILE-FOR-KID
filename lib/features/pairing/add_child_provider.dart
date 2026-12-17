@@ -20,6 +20,7 @@ class AddChildProvider extends ChangeNotifier {
   Future<ChildProfile?> add({
     required String name,
     required int birthYear,
+    String? avatar,
   }) async {
     if (_isSaving) return null;
     _isSaving = true;
@@ -30,6 +31,7 @@ class AddChildProvider extends ChangeNotifier {
         parentUid: _parentUid,
         name: name,
         birthYear: birthYear,
+        avatar: avatar,
       );
     } catch (e) {
       debugPrint('addChild thất bại: $e');
