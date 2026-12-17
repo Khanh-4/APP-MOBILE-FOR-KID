@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/child_profile.dart';
@@ -45,6 +46,12 @@ class DashboardScreen extends StatelessWidget {
         ],
       ),
       body: _buildBody(state),
+      // FR-03 (Hợp): thêm hồ sơ con rồi liên kết máy bằng QR.
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.pushNamed(context, AppRoutes.addChild),
+        icon: const Icon(Icons.person_add_alt_1),
+        label: const Text('Thêm con'),
+      ),
     );
   }
 
@@ -60,7 +67,8 @@ class DashboardScreen extends StatelessWidget {
       return const Center(child: Text('Chưa có con nào. Thêm con để bắt đầu.'));
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      // Chừa chỗ cho nút "Thêm con" nổi ở góc dưới.
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
       itemCount: state.children.length,
       separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (context, i) => _ChildCard(child: state.children[i]),
@@ -87,6 +95,12 @@ class _ChildCard extends StatelessWidget {
         ? '${child.deviceName} · Pin ${child.batteryLevel ?? '?'}%'
         : 'Chưa liên kết máy';
     return AppCard(
+      // Hợp (FR-03, FR-07): chưa liên kết thì hiện mã QR, rồi thì đặt luật.
+      onTap: () => Navigator.pushNamed(
+        context,
+        paired ? AppRoutes.childRules : AppRoutes.pairChild,
+        arguments: child,
+      ),
       child: Row(
         children: [
           Container(
