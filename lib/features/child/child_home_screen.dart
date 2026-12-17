@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/progress_ring.dart';
 import '../../domain/daily_allowance.dart';
+import '../location/child_sos_button.dart';
+import '../settings/child_pin_screen.dart';
 import 'child_today.dart';
 import 'extra_time_request_form.dart';
 import 'lock_screen.dart';
@@ -39,9 +41,9 @@ class ChildHomeScreen extends StatelessWidget {
               const SizedBox(height: 6),
               const _AskMoreButton(),
               const SizedBox(height: 12),
-              const _SosButton(),
+              const ChildSosButton(),
               const SizedBox(height: 18),
-              const _PinHint(),
+              const ChildSettingsEntry(),
               // Lối tắt cho nhóm kiểm tra UsageStats thật; bản release không có.
               if (kDebugMode)
                 TextButton(
@@ -274,66 +276,6 @@ class _AskMoreButton extends StatelessWidget {
       ),
       icon: const Icon(Icons.timer_outlined, size: 24),
       label: const Text('Xin bố mẹ thêm giờ'),
-    );
-  }
-}
-
-/// Nút SOS (FR-13). Bản giao diện: bấm thì đổi sang trạng thái "đã gửi";
-/// việc gửi thông báo và vị trí thật sẽ nối sau.
-class _SosButton extends StatefulWidget {
-  const _SosButton();
-
-  @override
-  State<_SosButton> createState() => _SosButtonState();
-}
-
-class _SosButtonState extends State<_SosButton> {
-  bool _sent = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: () => setState(() => _sent = !_sent),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(60),
-        backgroundColor: _sent ? AppColors.success : AppColors.sos,
-        foregroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        textStyle: const TextStyle(
-          fontFamily: AppTheme.fontFamily,
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      icon: Icon(
-        _sent ? Icons.check_circle_outline : Icons.warning_amber_rounded,
-        size: 26,
-      ),
-      label: Text(
-        _sent ? 'Đã gửi cảnh báo và vị trí cho bố mẹ' : 'SOS · Gọi bố mẹ ngay',
-      ),
-    );
-  }
-}
-
-class _PinHint extends StatelessWidget {
-  const _PinHint();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.lock_outline, size: 16, color: AppColors.childTextMuted),
-        SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            'Cài đặt cần mã PIN của bố mẹ',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: AppColors.childTextMuted),
-          ),
-        ),
-      ],
     );
   }
 }
