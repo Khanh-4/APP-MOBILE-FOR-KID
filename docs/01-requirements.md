@@ -14,7 +14,7 @@
 
 | Mã | Module | Yêu cầu | Vai trò | Ưu tiên | Người phụ trách | Trạng thái |
 |---|---|---|---|---|---|---|
-| FR-01 | Tài khoản | Phụ huynh đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu và Google; quên mật khẩu | PH | Must | Hợp | Chưa làm |
+| FR-01 | Tài khoản | Phụ huynh đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu và Google; quên mật khẩu | PH | Must | Hợp | Đang làm: email/mật khẩu xong, Google chưa |
 | FR-02 | Tài khoản | Lần đầu mở app, chọn vai trò máy (Phụ huynh / Trẻ em); vai trò lưu cục bộ | Cả hai | Must | Hợp | Chưa làm |
 | FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Chưa làm |
 | FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Chưa làm |

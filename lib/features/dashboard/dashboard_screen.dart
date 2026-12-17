@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/child_profile.dart';
+import '../auth/auth_state_provider.dart';
 import 'children_provider.dart';
 
 /// Dashboard phụ huynh (FR-06, người phụ trách: Trân).
@@ -33,6 +34,15 @@ class DashboardScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          // FR-01 (Hợp): đăng xuất; ParentGate tự quay về màn đăng nhập.
+          IconButton(
+            tooltip: 'Đăng xuất',
+            icon: const Icon(Icons.logout),
+            onPressed: () => context.read<AuthStateProvider>().signOut(),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: _buildBody(state),
     );
