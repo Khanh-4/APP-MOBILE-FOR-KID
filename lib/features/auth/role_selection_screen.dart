@@ -1,12 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/local/device_store.dart';
 
-/// Màn chọn vai trò khi mở app lần đầu (người phụ trách: Hợp).
-/// Bản tạm: đi thẳng vào màn hình, chưa có đăng nhập (FR-01) và quét QR (FR-03).
+/// Màn chọn vai trò khi mở app lần đầu (FR-02, người phụ trách: Hợp).
+///
+/// Vai trò được lưu trên máy ([DeviceStore]); lần sau mở app vào thẳng màn
+/// của vai trò đó. Muốn đổi thì bấm "Đổi vai trò" ở màn đăng nhập (phụ
+/// huynh) hoặc màn quét QR (máy con chưa liên kết).
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
+
+  /// Xóa vai trò đã lưu rồi quay về màn chọn vai trò.
+  static Future<void> changeRole(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    await context.read<DeviceStore>().clearRole();
+    navigator.pushNamedAndRemoveUntil(AppRoutes.roleSelection, (_) => false);
+  }
+
+  Future<void> _choose(BuildContext context, DeviceRole role) async {
+    final navigator = Navigator.of(context);
+    await context.read<DeviceStore>().saveRole(role);
+    // Thay hẳn màn này: nút Back không quay lại chọn vai trò nữa.
+    navigator.pushReplacementNamed(
+      role == DeviceRole.parent ? AppRoutes.parentHome : AppRoutes.childHome,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +67,7 @@ class RoleSelectionScreen extends StatelessWidget {
               iconBackground: const Color(0x33FFFFFF),
               foreground: AppColors.surface,
               mutedForeground: const Color(0xD9FFFFFF),
-              onTap: () => Navigator.pushNamed(context, AppRoutes.parentHome),
+              onTap: () => _choose(context, DeviceRole.parent),
             ),
             const SizedBox(height: 12),
             _RoleCard(
@@ -57,7 +78,7 @@ class RoleSelectionScreen extends StatelessWidget {
               iconBackground: AppColors.accentBorder,
               foreground: AppColors.childText,
               mutedForeground: AppColors.accentDeep,
-              onTap: () => Navigator.pushNamed(context, AppRoutes.childHome),
+              onTap: () => _choose(context, DeviceRole.child),
             ),
             const SizedBox(height: 32),
             const Text(

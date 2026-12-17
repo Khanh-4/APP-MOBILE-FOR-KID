@@ -52,6 +52,10 @@ class AuthStateProvider extends ChangeNotifier {
     ),
   );
 
+  /// Đăng nhập Google. Người dùng tự đóng hộp chọn tài khoản thì trả về
+  /// `false` mà không báo lỗi.
+  Future<bool> signInWithGoogle() => _run(() => _repository.signInWithGoogle());
+
   Future<bool> sendPasswordReset(String email) =>
       _run(() => _repository.sendPasswordReset(email));
 
@@ -79,7 +83,9 @@ class AuthStateProvider extends ChangeNotifier {
       await action();
       return true;
     } on AuthFailure catch (e) {
-      _errorMessage = messageFor(e.code);
+      _errorMessage = e.code == AuthErrorCode.cancelled
+          ? null
+          : messageFor(e.code);
       return false;
     } catch (e) {
       debugPrint('Lỗi đăng nhập không mong đợi: $e');
@@ -104,7 +110,12 @@ class AuthStateProvider extends ChangeNotifier {
     AuthErrorCode.network =>
       'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.',
     AuthErrorCode.notEnabled =>
-      'Đăng nhập bằng email chưa được bật trên Firebase.',
+      'Cách đăng nhập này chưa được bật trên Firebase.',
+    AuthErrorCode.googleNotConfigured =>
+      'Đăng nhập Google chưa được cấu hình cho máy này (xem README).',
+    AuthErrorCode.accountExistsWithOtherMethod =>
+      'Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng email.',
+    AuthErrorCode.cancelled => 'Đã hủy đăng nhập.',
     AuthErrorCode.unknown => 'Có lỗi xảy ra. Thử lại sau.',
   };
 
