@@ -22,7 +22,8 @@ class ParentGate extends StatelessWidget {
     }
 
     final user = auth.user;
-    if (user == null) return const LoginScreen();
+    // Phiên ẩn danh là của máy con (FR-03), không phải tài khoản phụ huynh.
+    if (user == null || user.isAnonymous) return const LoginScreen();
 
     return ChangeNotifierProvider(
       // Đổi tài khoản thì tạo Provider mới, không giữ danh sách con cũ.

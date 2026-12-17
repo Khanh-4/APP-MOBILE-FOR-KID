@@ -10,6 +10,7 @@ class ChildProfile {
     required this.parentUid,
     required this.name,
     required this.birthYear,
+    this.deviceUid,
     this.deviceName,
     this.batteryLevel,
     this.lastSeen,
@@ -21,6 +22,9 @@ class ChildProfile {
   final String name;
   final int birthYear;
 
+  /// uid ẩn danh của máy con, gán khi liên kết bằng QR (FR-03).
+  final String? deviceUid;
+
   /// Các trường do máy con cập nhật; null khi chưa liên kết máy.
   final String? deviceName;
   final int? batteryLevel;
@@ -29,11 +33,12 @@ class ChildProfile {
   /// FR-10: phụ huynh bấm "Tạm dừng" để khóa máy con ngay.
   final bool paused;
 
-  bool get isPaired => deviceName != null;
+  bool get isPaired => deviceUid != null || deviceName != null;
 
   ChildProfile copyWith({
     String? name,
     int? birthYear,
+    String? deviceUid,
     String? deviceName,
     int? batteryLevel,
     DateTime? lastSeen,
@@ -44,6 +49,7 @@ class ChildProfile {
       parentUid: parentUid,
       name: name ?? this.name,
       birthYear: birthYear ?? this.birthYear,
+      deviceUid: deviceUid ?? this.deviceUid,
       deviceName: deviceName ?? this.deviceName,
       batteryLevel: batteryLevel ?? this.batteryLevel,
       lastSeen: lastSeen ?? this.lastSeen,
@@ -58,6 +64,7 @@ class ChildProfile {
       other.parentUid == parentUid &&
       other.name == name &&
       other.birthYear == birthYear &&
+      other.deviceUid == deviceUid &&
       other.deviceName == deviceName &&
       other.batteryLevel == batteryLevel &&
       other.lastSeen == lastSeen &&
@@ -69,6 +76,7 @@ class ChildProfile {
     parentUid,
     name,
     birthYear,
+    deviceUid,
     deviceName,
     batteryLevel,
     lastSeen,

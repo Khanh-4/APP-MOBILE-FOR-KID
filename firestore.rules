@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Security Rules của KidTime (NFR-06; người phụ trách: Hợp).
+// Thiết kế: docs/04-data-model.md §2.
+// - Phụ huynh (children.parentUid == uid) đọc/ghi mọi thứ của con mình.
+// - Máy con (children.deviceUid == uid, đăng nhập ẩn danh) chỉ đọc luật và
+//   chỉ ghi dữ liệu của chính nó; không bao giờ sửa luật.
+// - pairCodes: biết mã thì đọc được (mã là bí mật, sống 10 phút); máy con chỉ
+//   được ghi deviceUid của chính nó, một lần, khi mã chưa hết hạn.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function childData(childId) {
+      return get(/databases/$(database)/documents/children/$(childId)).data;
+    }
+
+    function isParentOf(childId) {
+      return signedIn() && childData(childId).parentUid == request.auth.uid;
+    }
+
+    function isDeviceOf(childId) {
+      return signedIn()
+        && childData(childId).get('deviceUid', null) == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /pairCodes/{code} {
+      // Chỉ đọc từng mã theo id, không cho liệt kê tất cả mã.
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.parentUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['parentUid', 'childId', 'expiresAt'])
+        && isParentOf(request.resource.data.childId);
+      allow update: if signedIn()
+        && !('deviceUid' in resource.data)
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['deviceUid', 'deviceName'])
+        && request.resource.data.deviceUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
+    }
+
+    match /children/{childId} {
+      // Dùng resource.data (không dùng get) để query "where parentUid == uid"
+      // của dashboard được phép chạy.
+      allow read: if signedIn()
+        && (resource.data.parentUid == request.auth.uid
+            || resource.data.get('deviceUid', null) == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.parentUid == request.auth.uid;
+      allow update: if signedIn() && (
+        (resource.data.parentUid == request.auth.uid
+          && request.resource.data.parentUid == resource.data.parentUid)
+        || (resource.data.get('deviceUid', null) == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['deviceName', 'batteryLevel', 'lastSeen'])));
+      allow delete: if signedIn() && resource.data.parentUid == request.auth.uid;
+
+      match /rules/{doc} {
+        allow read: if isParentOf(childId) || isDeviceOf(childId);
+        allow write: if isParentOf(childId);
+      }
+      match /usage/{day} {
+        allow read: if isParentOf(childId) || isDeviceOf(childId);
+        allow write: if isDeviceOf(childId);
+      }
+      match /requests/{requestId} {
+        allow read: if isParentOf(childId) || isDeviceOf(childId);
+        allow create: if isDeviceOf(childId);
+        allow update, delete: if isParentOf(childId);
+      }
+      match /events/{eventId} {
+        allow read, update, delete: if isParentOf(childId);
+        allow create: if isDeviceOf(childId);
+      }
+      match /location/{doc} {
+        allow read: if isParentOf(childId) || isDeviceOf(childId);
+        allow write: if isDeviceOf(childId);
+      }
+      match /geofences/{geofenceId} {
+        allow read: if isParentOf(childId) || isDeviceOf(childId);
+        allow write: if isParentOf(childId);
+      }
+    }
+  }
+}

@@ -7,7 +7,12 @@ import 'package:flutter/foundation.dart';
 /// hình và test không phụ thuộc vào Firebase.
 @immutable
 class AppUser {
-  const AppUser({required this.uid, required this.email, this.displayName});
+  const AppUser({
+    required this.uid,
+    required this.email,
+    this.displayName,
+    this.isAnonymous = false,
+  });
 
   final String uid;
   final String email;
@@ -15,15 +20,19 @@ class AppUser {
   /// Tên hiển thị nhập lúc đăng ký; có thể null với tài khoản tạo nơi khác.
   final String? displayName;
 
+  /// `true` với máy con: đăng nhập ẩn danh khi quét QR, không phải phụ huynh.
+  final bool isAnonymous;
+
   @override
   bool operator ==(Object other) =>
       other is AppUser &&
       other.uid == uid &&
       other.email == email &&
-      other.displayName == displayName;
+      other.displayName == displayName &&
+      other.isAnonymous == isAnonymous;
 
   @override
-  int get hashCode => Object.hash(uid, email, displayName);
+  int get hashCode => Object.hash(uid, email, displayName, isAnonymous);
 
   @override
   String toString() => 'AppUser($uid, $email)';

@@ -23,6 +23,10 @@ abstract interface class AuthRepository {
   Future<void> sendPasswordReset(String email);
 
   Future<void> signOut();
+
+  /// Máy con (FR-03): đăng nhập ẩn danh, hoặc dùng lại phiên ẩn danh đang
+  /// có, rồi trả về uid dùng làm `deviceUid`.
+  Future<String> signInAsDevice();
 }
 
 /// Các loại lỗi đăng nhập mà giao diện cần phân biệt để báo cho người dùng.
