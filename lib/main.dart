@@ -3,8 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
-import 'data/repositories/fake_child_repository.dart';
+import 'data/local/device_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/firestore_child_repository.dart';
+import 'data/repositories/firestore_pairing_repository.dart';
+import 'data/repositories/firestore_rules_repository.dart';
 // Sinh bằng `flutterfire configure`, không có trong repo (xem README).
 import 'firebase_options.dart';
 import 'native/fake_native_bridge.dart';
@@ -23,12 +26,15 @@ Future<void> main() async {
       ? MethodChannelNativeBridge()
       : FakeNativeBridge();
 
-  // Đăng nhập dùng Firebase Auth thật. Danh sách con vẫn là dữ liệu giả cho
-  // tới khi có Firestore: thay bằng repository thật tại đây (và chỉ tại đây).
+  // Repository thật (Firebase Auth + Firestore) chỉ chọn tại đây; test dùng
+  // các bản Fake* với cùng interface.
   runApp(
     KidTimeApp(
       authRepository: FirebaseAuthRepository(),
-      childRepository: FakeChildRepository(),
+      childRepository: FirestoreChildRepository(),
+      pairingRepository: FirestorePairingRepository(),
+      rulesRepository: FirestoreRulesRepository(),
+      deviceStore: SharedPrefsDeviceStore(),
       nativeBridge: nativeBridge,
     ),
   );
