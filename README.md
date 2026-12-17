@@ -24,10 +24,11 @@ Project đang ở giai đoạn đầu. App chạy được và có giao diện, 
 | Phần | Trạng thái |
 |---|---|
 | Màn hình chọn vai trò (phụ huynh / con) | Có giao diện |
-| Dashboard phụ huynh: danh sách con, tạm dừng máy | Có giao diện, dữ liệu mẫu |
+| Dashboard phụ huynh: danh sách con, tạm dừng máy | Có giao diện; danh sách con còn trống vì chưa có Firestore |
 | Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
-| Đăng nhập, liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
+| Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm; đăng nhập bằng Google chưa làm |
+| Liên kết máy bằng QR, đồng bộ Firestore | Chưa làm |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
 | Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
@@ -83,10 +84,10 @@ Nếu thiếu bước này, `flutter run` sẽ báo không tìm thấy `firebase
 
 Khi app mở lên:
 
-- Chọn **"Tôi là phụ huynh"** để xem dashboard.
+- Chọn **"Tôi là phụ huynh"**, rồi đăng ký tài khoản (hoặc đăng nhập) để vào dashboard. Tài khoản lưu thật trên Firebase Auth của project.
 - Chọn **"Đây là máy của con"** để xem màn hình chính của con. Bấm vào một app trong danh sách để xem màn hình khoá.
 
-Hiện app mới khởi tạo Firebase, chưa cần tài khoản để dùng.
+Phía phụ huynh cần tài khoản; phía con chưa cần. Project Firebase phải bật cách đăng nhập **Email/Password** (Firebase Console → Authentication → Sign-in method).
 
 > **Dùng WSL trên Windows:** đừng chạy `flutter pub get` trong WSL rồi mở project bằng Android Studio trên Windows. WSL ghi đường dẫn Linux vào `.dart_tool/package_config.json`, khiến Android Studio báo hàng trăm lỗi. Nếu lỡ chạy rồi, chạy lại `flutter pub get` bằng Flutter trên Windows là hết.
 
@@ -120,7 +121,7 @@ cd android
 
 - **Flutter** + **Provider**: dùng duy nhất Provider để quản lý state cho cả app.
 - **Repository pattern**: giao diện chỉ phụ thuộc vào interface. Hiện dùng bản giả (`Fake…Repository`); sau này sẽ thay bằng bản Firestore mà không phải sửa giao diện.
-- **Firebase** (Auth, Firestore): đã tạo project và khởi tạo `firebase_core`; đăng nhập và đồng bộ dữ liệu chưa làm.
+- **Firebase** (Auth, Firestore): đăng nhập email/mật khẩu đã dùng Firebase Auth; đồng bộ dữ liệu (Firestore) chưa làm.
 
 ```
 lib/

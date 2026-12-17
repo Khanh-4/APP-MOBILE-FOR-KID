@@ -17,7 +17,7 @@ Feature-first layout; each folder has one owner (table in `docs/02-architecture.
 - `lib/app.dart` is the single composition root: it receives repositories from `main.dart` and registers all providers with `MultiProvider`. Swap fakes for real repositories only in `main.dart`.
 - Models in `lib/data/models/` are immutable (`copyWith`, value equality) and follow field names in `docs/04-data-model.md`.
 - Navigation: `Navigator` named routes in `lib/core/routes.dart` (go_router still [CẦN CHỐT]). Theme: `lib/core/theme/app_theme.dart`.
-- Until auth (FR-01) exists, `app.dart` passes `FakeChildRepository.demoParentUid` as the signed-in parent.
+- Auth (FR-01): `AuthStateProvider` (global, in `app.dart`) wraps `AuthRepository` (`FirebaseAuthRepository` in `main.dart`, `FakeAuthRepository` in tests). Route `/parent` is `ParentGate`: login screen when signed out, otherwise `DashboardScreen` with a `ChildrenProvider` created for the signed-in uid. Data is still fake, so a real account sees no children until Firestore lands.
 - The SDK constraint is `^3.13`, so the code uses newer Dart syntax such as private named initializing formals (`required this._repository`, passed as `repository:`) and `abstract interface class`.
 - Empty folders with `.gitkeep` mark modules not started yet. `test/` mirrors `lib/`; mock with `mocktail`.
 

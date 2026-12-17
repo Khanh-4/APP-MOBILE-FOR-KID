@@ -1,0 +1,51 @@
+import '../models/app_user.dart';
+
+/// Hợp đồng đăng nhập của phụ huynh (FR-01, người phụ trách: Hợp).
+///
+/// Provider và màn hình chỉ phụ thuộc interface này: chạy thật dùng
+/// [FirebaseAuthRepository], test dùng [FakeAuthRepository].
+abstract interface class AuthRepository {
+  /// Phát người dùng hiện tại ngay khi nghe, rồi phát lại mỗi lần đăng nhập,
+  /// đăng xuất hoặc đổi thông tin. `null` nghĩa là chưa đăng nhập.
+  Stream<AppUser?> authStateChanges();
+
+  /// Ném [AuthFailure] nếu sai email/mật khẩu, mất mạng...
+  Future<void> signIn({required String email, required String password});
+
+  /// Tạo tài khoản rồi đăng nhập luôn. Ném [AuthFailure] khi thất bại.
+  Future<void> register({
+    required String displayName,
+    required String email,
+    required String password,
+  });
+
+  /// Gửi email đặt lại mật khẩu. Ném [AuthFailure] khi thất bại.
+  Future<void> sendPasswordReset(String email);
+
+  Future<void> signOut();
+}
+
+/// Các loại lỗi đăng nhập mà giao diện cần phân biệt để báo cho người dùng.
+enum AuthErrorCode {
+  invalidEmail,
+  wrongCredentials,
+  emailInUse,
+  weakPassword,
+  userDisabled,
+  tooManyRequests,
+  network,
+
+  /// Cách đăng nhập này chưa được bật trong Firebase Console.
+  notEnabled,
+  unknown,
+}
+
+/// Lỗi do repository ném ra, đã quy về [AuthErrorCode].
+class AuthFailure implements Exception {
+  const AuthFailure(this.code);
+
+  final AuthErrorCode code;
+
+  @override
+  String toString() => 'AuthFailure(${code.name})';
+}
