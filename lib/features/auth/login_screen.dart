@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_state_provider.dart';
 import 'auth_validators.dart';
+import 'role_selection_screen.dart';
 
 /// Đăng nhập / đăng ký / quên mật khẩu của phụ huynh (FR-01, người phụ
 /// trách: Hợp).
@@ -85,7 +86,18 @@ class _LoginScreenState extends State<LoginScreen> {
     final error = auth.errorMessage;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          // FR-02: máy này không phải của phụ huynh thì chọn lại vai trò.
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => RoleSelectionScreen.changeRole(context),
+            child: const Text('Đổi vai trò'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -202,6 +214,38 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
                     : Text(_isRegister ? 'Đăng ký' : 'Đăng nhập'),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'hoặc',
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+                  Expanded(child: Divider()),
+                ],
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () {
+                        FocusScope.of(context).unfocus();
+                        context.read<AuthStateProvider>().signInWithGoogle();
+                      },
+                icon: const Text(
+                  'G',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+                label: const Text('Tiếp tục với Google'),
               ),
               const SizedBox(height: 12),
               Row(

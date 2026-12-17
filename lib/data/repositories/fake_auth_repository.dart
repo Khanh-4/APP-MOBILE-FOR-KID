@@ -87,6 +87,23 @@ class FakeAuthRepository implements AuthRepository {
     _emit(user);
   }
 
+  /// Tài khoản Google mà lần [signInWithGoogle] tiếp theo sẽ trả về.
+  AppUser googleAccount = const AppUser(
+    uid: 'fake-google-uid',
+    email: 'me@gmail.com',
+    displayName: 'Phụ huynh Google',
+  );
+
+  @override
+  Future<void> signInWithGoogle() async {
+    _throwIfQueued();
+    _accounts.putIfAbsent(
+      googleAccount.email,
+      () => (password: '', user: googleAccount),
+    );
+    _emit(_accounts[googleAccount.email]!.user);
+  }
+
   @override
   Future<void> sendPasswordReset(String email) async {
     _throwIfQueued();

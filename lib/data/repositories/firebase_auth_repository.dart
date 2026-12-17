@@ -1,19 +1,29 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/app_user.dart';
 import 'auth_repository.dart';
 
 /// [AuthRepository] chạy thật trên Firebase Authentication: email/mật khẩu
-/// cho phụ huynh, ẩn danh cho máy con.
+/// hoặc Google cho phụ huynh, ẩn danh cho máy con.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _db = firestore ?? FirebaseFirestore.instance;
+  FirebaseAuthRepository({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    GoogleSignIn? googleSignIn,
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _db = firestore ?? FirebaseFirestore.instance,
+       _googleOverride = googleSignIn;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  final GoogleSignIn? _googleOverride;
+  Future<void>? _googleInit;
+
+  // Lấy lúc cần, để test không đăng nhập Google không chạm tới plugin.
+  GoogleSignIn get _google => _googleOverride ?? GoogleSignIn.instance;
 
   @override
   Stream<AppUser?> authStateChanges() {
@@ -54,18 +64,55 @@ class FirebaseAuthRepository implements AuthRepository {
       );
       final user = credential.user!;
       await user.updateDisplayName(displayName.trim());
-      // Hồ sơ phụ huynh users/{uid} (docs/04-data-model.md). Tài khoản đã tạo
-      // xong; lỗi ghi hồ sơ không được làm hỏng việc đăng ký.
-      try {
-        await _db.collection('users').doc(user.uid).set({
-          'displayName': displayName.trim(),
-          'email': email.trim(),
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      } catch (e) {
-        debugPrint('Không ghi được users/${user.uid}: $e');
-      }
+      await _saveProfile(user.uid, displayName.trim(), email.trim());
     });
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    try {
+      // initialize chỉ được gọi một lần. Trên Android, client ID lấy từ
+      // google-services.json (cần bật Google trong Firebase Console).
+      await (_googleInit ??= _google.initialize());
+      final account = await _google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthFailure(AuthErrorCode.googleNotConfigured);
+      }
+      await _guard(() async {
+        final credential = await _auth.signInWithCredential(
+          GoogleAuthProvider.credential(idToken: idToken),
+        );
+        if (credential.additionalUserInfo?.isNewUser ?? false) {
+          await _saveProfile(
+            credential.user!.uid,
+            account.displayName ?? '',
+            account.email,
+          );
+        }
+      });
+    } on GoogleSignInException catch (e) {
+      debugPrint('Google Sign-In lỗi: ${e.code} ${e.description}');
+      throw AuthFailure(googleErrorCode(e.code));
+    }
+  }
+
+  /// Hồ sơ phụ huynh users/{uid} (docs/04-data-model.md). Tài khoản đã tạo
+  /// xong; lỗi ghi hồ sơ không được làm hỏng việc đăng ký.
+  Future<void> _saveProfile(
+    String uid,
+    String displayName,
+    String email,
+  ) async {
+    try {
+      await _db.collection('users').doc(uid).set({
+        'displayName': displayName,
+        'email': email,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('Không ghi được users/$uid: $e');
+    }
   }
 
   @override
@@ -78,7 +125,17 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    // Đăng xuất cả Google để lần sau được chọn lại tài khoản.
+    if (_googleInit != null) {
+      try {
+        await _google.signOut();
+      } catch (e) {
+        debugPrint('Google signOut lỗi: $e');
+      }
+    }
+    await _auth.signOut();
+  }
 
   @override
   Future<String> signInAsDevice() async {
@@ -117,5 +174,17 @@ AuthErrorCode authErrorFromFirebase(String code) => switch (code) {
   'network-request-failed' => AuthErrorCode.network,
   'operation-not-allowed' ||
   'admin-restricted-operation' => AuthErrorCode.notEnabled,
+  'account-exists-with-different-credential' =>
+    AuthErrorCode.accountExistsWithOtherMethod,
+  _ => AuthErrorCode.unknown,
+};
+
+/// Quy lỗi của Google Sign-In về [AuthErrorCode].
+AuthErrorCode googleErrorCode(GoogleSignInExceptionCode code) => switch (code) {
+  GoogleSignInExceptionCode.canceled ||
+  GoogleSignInExceptionCode.interrupted => AuthErrorCode.cancelled,
+  GoogleSignInExceptionCode.clientConfigurationError ||
+  GoogleSignInExceptionCode.providerConfigurationError =>
+    AuthErrorCode.googleNotConfigured,
   _ => AuthErrorCode.unknown,
 };

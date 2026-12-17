@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../auth/role_selection_screen.dart';
 import 'child_pairing_provider.dart';
 
 /// Máy con quét QR trên máy bố mẹ (màn 13 trong docs/06-screens.md, FR-03;
@@ -107,6 +108,14 @@ class _PairingScanScreenState extends State<PairingScanScreen> {
               FilledButton(
                 onPressed: state.isBusy ? null : _submitTyped,
                 child: const Text('Liên kết'),
+              ),
+              const SizedBox(height: 24),
+              // FR-02: chọn nhầm vai trò thì quay lại chọn (chỉ khi chưa liên kết).
+              TextButton(
+                onPressed: state.isBusy
+                    ? null
+                    : () => RoleSelectionScreen.changeRole(context),
+                child: const Text('Đây là máy của bố mẹ? Đổi vai trò'),
               ),
             ],
           ),

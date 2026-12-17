@@ -19,6 +19,11 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// Đăng nhập bằng tài khoản Google; lần đầu thì tạo tài khoản luôn.
+  /// Ném [AuthFailure] với [AuthErrorCode.cancelled] nếu người dùng đóng hộp
+  /// chọn tài khoản.
+  Future<void> signInWithGoogle();
+
   /// Gửi email đặt lại mật khẩu. Ném [AuthFailure] khi thất bại.
   Future<void> sendPasswordReset(String email);
 
@@ -41,6 +46,15 @@ enum AuthErrorCode {
 
   /// Cách đăng nhập này chưa được bật trong Firebase Console.
   notEnabled,
+
+  /// Đăng nhập Google chưa cấu hình đủ (SHA-1, google-services.json...).
+  googleNotConfigured,
+
+  /// Email này đã đăng ký bằng cách khác (ví dụ mật khẩu).
+  accountExistsWithOtherMethod,
+
+  /// Người dùng tự hủy (đóng hộp chọn tài khoản Google): không phải lỗi.
+  cancelled,
   unknown,
 }
 
