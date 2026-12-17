@@ -19,16 +19,16 @@ Phía con chỉ hỗ trợ Android, vì muốn giới hạn thời gian dùng m�
 
 ## Trạng thái hiện tại
 
-Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Phía con vẫn hiển thị dữ liệu mẫu và chưa nhận luật từ Firestore.
+Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Máy con gửi được yêu cầu xin thêm giờ lên Firestore, nhưng màn hình của con vẫn hiển thị dữ liệu mẫu và chưa nhận luật (kể cả giờ được cộng) từ Firestore.
 
 | Phần | Trạng thái |
 |---|---|
-| Màn hình chọn vai trò (phụ huynh / con) | Có giao diện |
+| Chọn vai trò máy (phụ huynh / con), máy nhớ vai trò cho lần mở sau | Đã làm (đổi lại bằng nút "Đổi vai trò") |
 | Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore; chưa có thời gian dùng thật |
 | Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
-| Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm; đăng nhập bằng Google chưa làm |
-| Thêm hồ sơ con, liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
+| Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm |
+| Thêm hồ sơ con (tên, năm sinh, avatar), liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
 | Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con chưa đọc luật này |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
@@ -87,13 +87,24 @@ Khi app mở lên:
 
 - Chọn **"Tôi là phụ huynh"**, rồi đăng ký tài khoản (hoặc đăng nhập) để vào dashboard. Tài khoản lưu thật trên Firebase Auth của project.
 - Phụ huynh bấm **Thêm con**, nhập tên và năm sinh, app hiện mã QR. Trên máy con chọn **"Đây là máy của con"**, quét mã (hoặc gõ mã) để liên kết. Xong thì bấm vào tên con trên dashboard để đặt luật.
-- Sau khi liên kết, máy con vào màn hình chính (còn dữ liệu mẫu). Bấm vào một app trong danh sách để xem màn hình khoá.
+- Sau khi liên kết, máy con vào màn hình chính (còn dữ liệu mẫu). Bấm **Xin thêm giờ** để gửi yêu cầu: máy phụ huynh hiện thông báo và số trên nút chuông, bấm vào để đồng ý hoặc từ chối. Bấm vào một app trong danh sách để xem màn hình khoá.
 
-Project Firebase phải bật hai cách đăng nhập **Email/Password** (phụ huynh) và **Anonymous** (máy con) ở Firebase Console → Authentication → Sign-in method, và phải deploy luật bảo mật trong [irestore.rules](firestore.rules):
+Project Firebase phải bật hai cách đăng nhập **Email/Password** (phụ huynh) và **Anonymous** (máy con) ở Firebase Console → Authentication → Sign-in method, và phải deploy luật bảo mật trong [`firestore.rules`](firestore.rules):
 
 ```bash
 firebase deploy --only firestore:rules
 ```
+
+**Đăng nhập bằng Google** (làm một lần cho project, rồi mỗi máy làm bước 2–3):
+
+1. Firebase Console → Authentication → Sign-in method → bật **Google**.
+2. Thêm SHA-1 của khoá debug trên máy bạn vào app Android (Project settings → Your apps → Android → Add fingerprint). Lấy SHA-1 bằng:
+   ```bash
+   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
+   ```
+3. Chạy lại `flutterfire configure --project=kidtime-7ecbf --platforms=android,ios` để tải `google-services.json` mới (có web client ID).
+
+Thiếu một trong các bước này thì nút "Tiếp tục với Google" báo "Đăng nhập Google chưa được cấu hình". Trên iOS cần thêm URL scheme từ `GoogleService-Info.plist`, chưa làm.
 
 > **Dùng WSL trên Windows:** đừng chạy `flutter pub get` trong WSL rồi mở project bằng Android Studio trên Windows. WSL ghi đường dẫn Linux vào `.dart_tool/package_config.json`, khiến Android Studio báo hàng trăm lỗi. Nếu lỡ chạy rồi, chạy lại `flutter pub get` bằng Flutter trên Windows là hết.
 
