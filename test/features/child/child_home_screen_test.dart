@@ -41,13 +41,15 @@ void main() {
     expect(find.text('Zalo'), findsNothing);
   });
 
-  testWidgets('SOS button switches to the sent state', (tester) async {
+  testWidgets('SOS shows delivery failure when there is no paired session', (
+    tester,
+  ) async {
     await pumpHome(tester);
 
-    await tester.tap(find.text('SOS · Gọi bố mẹ ngay'));
+    await tester.tap(find.text('SOS · Báo bố mẹ ngay'));
     await tester.pump();
 
-    expect(find.text('Đã gửi cảnh báo và vị trí cho bố mẹ'), findsOneWidget);
+    expect(find.textContaining('Chưa gửi được SOS'), findsOneWidget);
   });
 
   testWidgets('asking for more time opens the request form', (tester) async {
