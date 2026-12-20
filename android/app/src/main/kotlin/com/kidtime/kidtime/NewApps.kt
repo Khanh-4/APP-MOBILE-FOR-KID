@@ -113,6 +113,46 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
             .addOnCompleteListener { sending.remove(key) }
     }
 
+    /**
+     * Con bấm "Xin bố mẹ lại" trên màn khoá: gửi yêu cầu mới nếu mọi yêu cầu
+     * trước cho [pkg] đã được trả lời (thường là bị từ chối). Còn yêu cầu đang
+     * chờ thì không gửi, để con không bấm liên tục làm phiền bố mẹ.
+     * [done] nhận chuỗi để hiện trên màn khoá, gọi trên main thread.
+     */
+    fun reask(childId: String?, pkg: String, done: (Int) -> Unit) {
+        if (childId == null || FirebaseApp.getApps(context).isEmpty() ||
+            FirebaseAuth.getInstance().currentUser == null
+        ) {
+            done(R.string.lock_reask_failed)
+            return
+        }
+        val requests = FirebaseFirestore.getInstance()
+            .collection("children").document(childId).collection("requests")
+        // Hai điều kiện bằng: Firestore ghép index một trường, không cần index riêng.
+        requests.whereEqualTo("type", "new_app").whereEqualTo("packageName", pkg).get()
+            .addOnSuccessListener { snap ->
+                val statuses = snap.documents.map { it.getString("status") }
+                if (!canReask(statuses)) {
+                    done(R.string.lock_reask_pending)
+                    return@addOnSuccessListener
+                }
+                requests.document(reaskId(pkg, firstInstallTime(pkg), statuses.size))
+                    .set(requestDoc(pkg, appLabel(pkg)) + ("createdAt" to FieldValue.serverTimestamp()))
+                    .addOnSuccessListener {
+                        Log.i(TAG, "Đã xin lại phụ huynh duyệt $pkg")
+                        done(R.string.lock_reask_sent)
+                    }
+                    .addOnFailureListener {
+                        Log.w(TAG, "Không gửi lại được yêu cầu duyệt $pkg", it)
+                        done(R.string.lock_reask_failed)
+                    }
+            }
+            .addOnFailureListener {
+                Log.w(TAG, "Không đọc được yêu cầu cũ của $pkg", it)
+                done(R.string.lock_reask_failed)
+            }
+    }
+
     private fun firstInstallTime(pkg: String): Long =
         runCatching { context.packageManager.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
 
@@ -138,6 +178,19 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
          * trùng), cài lại thì `firstInstallTime` đổi nên là yêu cầu mới.
          */
         fun requestId(pkg: String, firstInstallTime: Long): String = "new_app_${pkg}_$firstInstallTime"
+
+        /**
+         * Được xin lại khi không còn yêu cầu nào đang chờ. Không có yêu cầu nào
+         * (lần gửi tự động chưa tới server, hoặc phụ huynh đã xoá) cũng được.
+         */
+        fun canReask(statuses: List<String?>): Boolean = statuses.none { it == "pending" }
+
+        /**
+         * ID lần xin lại thứ [previous]: khác ID lần gửi tự động ([requestId]),
+         * cố định theo số yêu cầu đã có nên bấm hai lần nhanh không tạo hai bản.
+         */
+        fun reaskId(pkg: String, firstInstallTime: Long, previous: Int): String =
+            "${requestId(pkg, firstInstallTime)}_r$previous"
 
         /** Các trường Security Rules cho máy con tạo (`firestore.rules`, `requests`). */
         fun requestDoc(pkg: String, appName: String): Map<String, Any> = mapOf(

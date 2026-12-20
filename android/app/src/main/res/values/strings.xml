@@ -19,6 +19,10 @@
     <string name="lock_message_blocked">Bố mẹ chưa cho dùng app này. Con có thể hỏi bố mẹ nhé.</string>
     <string name="lock_message_schedule">Đây là khung giờ nghỉ bố mẹ đã đặt. Hết giờ nghỉ là dùng lại được.</string>
     <string name="lock_message_new_app">KidTime đã gửi yêu cầu cho bố mẹ. Bố mẹ duyệt xong là con dùng được.</string>
+    <string name="lock_reask">Xin bố mẹ lại</string>
+    <string name="lock_reask_sent">Đã gửi lại cho bố mẹ. Bố mẹ duyệt xong là con dùng được.</string>
+    <string name="lock_reask_pending">Bố mẹ chưa trả lời yêu cầu trước. Con chờ một chút nhé.</string>
+    <string name="lock_reask_failed">Chưa gửi được, con thử lại sau nhé.</string>
     <string name="lock_message_paused">Máy sẽ mở lại khi bố mẹ bấm tiếp tục.</string>
 
     <!-- Máy con mất quyền bắt buộc (con tắt trong Cài đặt). -->

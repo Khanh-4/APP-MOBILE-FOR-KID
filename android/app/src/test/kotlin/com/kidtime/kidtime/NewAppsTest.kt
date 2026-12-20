@@ -43,6 +43,23 @@ class NewAppsTest {
     }
 
     @Test
+    fun `can ask again only when no request is still pending`() {
+        assertTrue(NewApps.canReask(listOf("denied")))
+        assertTrue(NewApps.canReask(emptyList()))
+        assertTrue(NewApps.canReask(listOf("denied", "approved", null)))
+        assertFalse(NewApps.canReask(listOf("denied", "pending")))
+    }
+
+    @Test
+    fun `re-ask ids differ from the automatic request and from each other`() {
+        val auto = NewApps.requestId("com.example.game", firstInstallTime = 1_000)
+        val first = NewApps.reaskId("com.example.game", firstInstallTime = 1_000, previous = 1)
+        val second = NewApps.reaskId("com.example.game", firstInstallTime = 1_000, previous = 2)
+        assertEquals(3, setOf(auto, first, second).size)
+        assertEquals(first, NewApps.reaskId("com.example.game", firstInstallTime = 1_000, previous = 1))
+    }
+
+    @Test
     fun `request has only the fields Security Rules allow from the device`() {
         val doc = NewApps.requestDoc("com.example.game", "Game")
         assertEquals(setOf("type", "packageName", "appName", "status"), doc.keys)
