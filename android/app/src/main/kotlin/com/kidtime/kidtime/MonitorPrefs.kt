@@ -116,6 +116,13 @@ class MonitorPrefs(context: Context) {
         prefs.edit().putStringSet(KEY_REQUESTED_APPS, requestedApps() - key).apply()
     }
 
+    /** Quên mọi lần đã xin duyệt [pkg] (với mọi hồ sơ con), ví dụ khi app bị gỡ. */
+    fun removeRequestedAppsFor(pkg: String) {
+        val all = requestedApps()
+        val kept = all.filterNot { it.endsWith("|$pkg") }.toSet()
+        if (kept.size != all.size) prefs.edit().putStringSet(KEY_REQUESTED_APPS, kept).apply()
+    }
+
     // Sao chép: không được sửa Set mà getStringSet trả về.
     private fun requestedApps(): Set<String> =
         prefs.getStringSet(KEY_REQUESTED_APPS, null)?.toSet().orEmpty()

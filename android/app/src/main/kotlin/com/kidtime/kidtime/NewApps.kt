@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 
 /**
  * App mới cài trên máy con bị khoá tới khi phụ huynh duyệt (FR-12; Khánh).
@@ -14,7 +15,9 @@ import com.google.firebase.firestore.FirebaseFirestore
  * "Mới" là app không phải app hệ thống và không có trong [MonitorPrefs.knownApps],
  * danh sách tên gói chụp lúc service chạy lần đầu trên máy ([rememberInstalled]).
  * Không so thời điểm cài (`firstInstallTime`): con chỉnh lùi giờ máy trước khi
- * cài là lách được. Cập nhật app không đổi tên gói nên không thành "mới".
+ * cài là lách được. Cập nhật app không đổi tên gói nên không thành "mới"; gỡ
+ * hẳn app thì tên bị bỏ khỏi danh sách ([forgetUninstalled]), nên cài lại (hay
+ * cài app khác trùng tên gói) phải xin duyệt lại.
  *
  * Phát hiện xong thì tự gửi yêu cầu `new_app` lên `children/{id}/requests`
  * (cùng dạng `ChildRequest.toMap` bên Dart), phụ huynh duyệt là
@@ -33,13 +36,29 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
      * (`<queries>` trong AndroidManifest), cũng là những app con mở được.
      */
     fun rememberInstalled() {
-        if (prefs.knownApps != null) return
         @Suppress("DEPRECATION") // Bản dùng PackageInfoFlags cần API 33; minSdk là 26.
         val installed = runCatching { context.packageManager.getInstalledPackages(0) }
             .onFailure { Log.w(TAG, "Không đọc được danh sách app", it) }
-            .getOrNull() ?: return // thử lại lần service chạy sau
-        prefs.knownApps = installed.mapTo(HashSet()) { it.packageName }
-        Log.i(TAG, "Đã ghi nhớ ${installed.size} app có sẵn trên máy")
+            .getOrNull()?.mapTo(HashSet()) { it.packageName }
+            ?: return // thử lại lần service chạy sau
+        val known = prefs.knownApps
+        if (known == null) {
+            prefs.knownApps = installed
+            Log.i(TAG, "Đã ghi nhớ ${installed.size} app có sẵn trên máy")
+            return
+        }
+        // Bù cho các lần gỡ app lúc service không chạy (lỡ broadcast).
+        val kept = keepInstalled(known, installed)
+        if (kept.size != known.size) prefs.knownApps = kept
+    }
+
+    /** App vừa bị gỡ hẳn (không phải cập nhật): lần sau cài lại là app mới. */
+    fun forgetUninstalled(pkg: String) {
+        cache.remove(pkg)
+        // Cài lại thì gửi yêu cầu mới, không coi là "đã xin" từ lần trước.
+        prefs.removeRequestedAppsFor(pkg)
+        val known = prefs.knownApps ?: return
+        if (pkg in known) prefs.knownApps = known - pkg
     }
 
     /** [pkg] có phải app mới cài hay không (chưa xét `approvedApps`). */
@@ -60,9 +79,12 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
     }
 
     /**
-     * Gửi yêu cầu duyệt [pkg] cho phụ huynh, mỗi app một lần cho mỗi hồ sơ con.
-     * Mất mạng thì Firestore tự xếp hàng; chưa có Firebase/đăng nhập thì thử
-     * lại ở lần gọi sau.
+     * Gửi yêu cầu duyệt [pkg] cho phụ huynh, mỗi lần cài một yêu cầu cho mỗi hồ
+     * sơ con. Mất mạng thì Firestore tự xếp hàng; chưa có Firebase/đăng nhập thì
+     * thử lại ở lần gọi sau.
+     *
+     * ID document cố định theo lần cài ([requestId]), không dùng `add()`: mạng
+     * chập chờn làm mất xác nhận thì SDK gửi lại, `add()` sẽ thành hai yêu cầu.
      */
     fun requestApproval(childId: String?, pkg: String, rules: Rules) {
         if (childId == null || pkg in rules.approvedApps) return
@@ -76,15 +98,23 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
         prefs.addRequestedApp(key)
         FirebaseFirestore.getInstance()
             .collection("children").document(childId).collection("requests")
-            .add(requestDoc(pkg, appLabel(pkg)) + ("createdAt" to FieldValue.serverTimestamp()))
+            .document(requestId(pkg, firstInstallTime(pkg)))
+            .set(requestDoc(pkg, appLabel(pkg)) + ("createdAt" to FieldValue.serverTimestamp()))
             .addOnSuccessListener { Log.i(TAG, "Đã xin phụ huynh duyệt app mới $pkg") }
             .addOnFailureListener {
-                // Bị từ chối (Rules, hết phiên): cho phép gửi lại lần sau.
-                Log.w(TAG, "Không gửi được yêu cầu duyệt $pkg", it)
-                prefs.removeRequestedApp(key)
+                // PERMISSION_DENIED: thường là yêu cầu đã có (lần gửi trước tới server
+                // nhưng mất xác nhận, lần gửi lại thành "sửa", chỉ phụ huynh được sửa).
+                // Giữ dấu "đã gửi", không thì mỗi tick đang khoá lại ghi một lần.
+                val denied = (it as? FirebaseFirestoreException)?.code ==
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED
+                Log.w(TAG, "Không gửi được yêu cầu duyệt $pkg (denied=$denied)", it)
+                if (!denied) prefs.removeRequestedApp(key)
             }
             .addOnCompleteListener { sending.remove(key) }
     }
+
+    private fun firstInstallTime(pkg: String): Long =
+        runCatching { context.packageManager.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
 
     @Suppress("DEPRECATION") // Bản dùng ApplicationInfoFlags cần API 33; minSdk là 26.
     private fun appLabel(pkg: String): String = runCatching {
@@ -95,9 +125,19 @@ class NewApps(private val context: Context, private val prefs: MonitorPrefs) {
     companion object {
         private const val TAG = "KidTimeNewApps"
 
+        /** Bỏ khỏi [known] các app không còn cài trên máy. */
+        fun keepInstalled(known: Set<String>, installed: Set<String>): Set<String> =
+            known intersect installed
+
         /** App không phải app hệ thống và không có trong danh sách app có sẵn [known]. */
         fun isNew(pkg: String, isSystem: Boolean, known: Set<String>): Boolean =
             !isSystem && pkg !in known
+
+        /**
+         * ID yêu cầu: cùng một lần cài luôn ra cùng ID (gửi lại không tạo bản
+         * trùng), cài lại thì `firstInstallTime` đổi nên là yêu cầu mới.
+         */
+        fun requestId(pkg: String, firstInstallTime: Long): String = "new_app_${pkg}_$firstInstallTime"
 
         /** Các trường Security Rules cho máy con tạo (`firestore.rules`, `requests`). */
         fun requestDoc(pkg: String, appName: String): Map<String, Any> = mapOf(

@@ -2,6 +2,7 @@ package com.kidtime.kidtime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,22 @@ class NewAppsTest {
     @Test
     fun `system apps are never new`() {
         assertFalse(NewApps.isNew("com.android.chrome", isSystem = true, known = known))
+    }
+
+    @Test
+    fun `uninstalled apps drop out of the snapshot`() {
+        // Gỡ app cũ rồi cài app khác trùng tên gói thì phải là app mới.
+        val kept = NewApps.keepInstalled(known, installed = setOf("com.example.homework", "com.example.game"))
+        assertEquals(setOf("com.example.homework"), kept)
+        assertTrue(NewApps.isNew("com.google.android.youtube", isSystem = false, known = kept))
+    }
+
+    @Test
+    fun `request id is stable per install and changes on reinstall`() {
+        val first = NewApps.requestId("com.example.game", firstInstallTime = 1_000)
+        assertEquals(first, NewApps.requestId("com.example.game", firstInstallTime = 1_000))
+        assertNotEquals(first, NewApps.requestId("com.example.game", firstInstallTime = 2_000))
+        assertFalse("ID không được có dấu /", '/' in first)
     }
 
     @Test
