@@ -49,13 +49,21 @@ class FirestoreRules(private val context: Context, private val prefs: MonitorPre
         registrations = listOf(
             child.addSnapshotListener { snap, error ->
                 if (error != null) return@addSnapshotListener onError("children/$childId", error)
-                childDoc = snap?.data
+                // Hồ sơ con không có (bị xoá, hoặc cache trống lúc mất mạng):
+                // không biết có đang Tạm dừng không, nên giữ luật cũ.
+                if (snap == null || !snap.exists()) return@addSnapshotListener
+                childDoc = snap.data
                 childLoaded = true
                 save()
             },
             child.collection("rules").document("current").addSnapshotListener { snap, error ->
                 if (error != null) return@addSnapshotListener onError("rules/current", error)
-                rulesDoc = snap?.data
+                if (snap == null) return@addSnapshotListener
+                // "Chưa đặt luật" chỉ tin khi server xác nhận. Cache trống lúc
+                // service khởi động không có mạng cũng trả về exists() == false,
+                // và lưu nó sẽ xoá luật đã lưu, tức mở khoá máy.
+                if (!snap.exists() && snap.metadata.isFromCache) return@addSnapshotListener
+                rulesDoc = snap.data
                 rulesLoaded = true
                 save()
             },

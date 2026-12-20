@@ -120,6 +120,18 @@ void main() {
       expect(await repo.watchDeviceRules('c1').first, {'paused': true});
     });
 
+    test('a missing child document emits nothing', () async {
+      // Không có hồ sơ con thì không biết cờ Tạm dừng: native giữ luật cũ.
+      await rulesDoc().set({
+        'dailyLimitMin': {'sun': 60},
+      });
+      final seen = <Map<String, Object?>>[];
+      final sub = repo.watchDeviceRules('c1').listen(seen.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(seen, isEmpty);
+      await sub.cancel();
+    });
+
     test('profile has the child name and readable app names', () async {
       await child().set({'parentUid': 'p1', 'name': 'Bin'});
       await rulesDoc().set({

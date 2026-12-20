@@ -36,10 +36,16 @@ class FirestoreChildDeviceRepository implements ChildDeviceRepository {
     out = StreamController<Map<String, Object?>>(
       onListen: () {
         childSub = child.snapshots().listen((snap) {
+          // Hồ sơ con không có (bị xoá, hoặc cache trống lúc mất mạng): không
+          // biết có đang Tạm dừng không, nên không phát gì, native giữ luật cũ.
+          if (!snap.exists) return;
           paused = snap.data()?['paused'] == true;
           emit();
         }, onError: out.addError);
         rulesSub = rules.snapshots().listen((snap) {
+          // "Chưa đặt luật" chỉ tin khi server xác nhận: cache trống cũng trả
+          // về exists == false, phát nó sẽ xoá luật trên máy (mở khoá).
+          if (!snap.exists && snap.metadata.isFromCache) return;
           rulesDoc = snap.data();
           rulesLoaded = true;
           emit();
