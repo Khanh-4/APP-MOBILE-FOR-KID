@@ -25,7 +25,16 @@ Future<void> _pumpGate(WidgetTester tester, FakeNativeBridge bridge) async {
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _settle(tester);
+}
+
+/// Không dùng pumpAndSettle: trang chính hiện vòng quay chờ dữ liệu (không có
+/// ChildTodayProvider trong test này) nên animation không bao giờ dừng.
+/// Bridge giả trả kết quả bằng microtask, vài frame là đủ.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.pump();
+  }
 }
 
 void main() {
@@ -64,7 +73,7 @@ void main() {
     bridge.permissions = FakeNativeBridge.grantedAll;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.byType(ChildHomeScreen), findsOneWidget);
   });

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/child_device_repository.dart';
+import '../../domain/rule_engine.dart';
 import '../../native/native_bridge.dart';
 
 /// Nối máy con đã liên kết với Firestore (FR-04, FR-09, FR-10; Khánh).
@@ -36,6 +37,11 @@ class ChildSync extends ChangeNotifier {
 
   bool get isStarted => _rulesSub != null;
 
+  /// Luật nhận gần nhất, cùng bộ mà service đang áp; null khi chưa nhận.
+  /// Trang chính dùng để tính "còn bao nhiêu phút" khớp với lúc bị khoá.
+  Rules? get rules => _rules;
+  Rules? _rules;
+
   /// Gọi được nhiều lần (mỗi lần cấp đủ quyền); chỉ lần đầu có tác dụng.
   Future<void> start() async {
     if (_rulesSub != null) return;
@@ -52,6 +58,7 @@ class ChildSync extends ChangeNotifier {
   }
 
   Future<void> _apply(Map<String, Object?> rules) async {
+    _rules = Rules.fromMap(rules);
     try {
       await _bridge.updateRules(rules);
       _rulesSyncedAt = DateTime.now();

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -10,18 +11,27 @@ import '../../domain/daily_allowance.dart';
 import '../location/child_sos_button.dart';
 import '../settings/child_pin_screen.dart';
 import 'child_today.dart';
+import 'child_today_provider.dart';
 import 'extra_time_request_form.dart';
 import 'lock_screen.dart';
 
 /// Trang chính trên máy con (FR-05, FR-11, FR-13; người phụ trách: Khánh).
-/// Chữ to, ít chữ, màu cam ấm. Dữ liệu tạm lấy từ [ChildToday.demo].
+/// Chữ to, ít chữ, màu cam ấm. Dữ liệu lấy từ [ChildTodayProvider] (luật
+/// trên Firestore + số phút native); test truyền thẳng [today].
 class ChildHomeScreen extends StatelessWidget {
-  const ChildHomeScreen({super.key, this.today = ChildToday.demo});
+  const ChildHomeScreen({super.key, this.today});
 
-  final ChildToday today;
+  final ChildToday? today;
 
   @override
   Widget build(BuildContext context) {
+    final today = this.today ?? context.watch<ChildTodayProvider?>()?.today;
+    if (today == null) {
+      return Theme(
+        data: AppTheme.child(),
+        child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
+    }
     final allowance = today.allowance;
     return Theme(
       data: AppTheme.child(),
@@ -32,7 +42,14 @@ class ChildHomeScreen extends StatelessWidget {
             children: [
               _Greeting(name: today.childName),
               const SizedBox(height: 20),
-              _RemainingCard(allowance: allowance),
+              if (today.paused) ...[
+                const _PausedBanner(),
+                const SizedBox(height: 14),
+              ],
+              _RemainingCard(
+                allowance: allowance,
+                hasDailyLimit: today.hasDailyLimit,
+              ),
               const SizedBox(height: 14),
               for (final app in allowance.apps.where((a) => a.hasLimit)) ...[
                 _AppRow(app: app),
@@ -129,10 +146,36 @@ class _Greeting extends StatelessWidget {
   }
 }
 
+/// Phụ huynh đang Tạm dừng: mọi app khác đều bị khoá, chỉ KidTime mở được.
+class _PausedBanner extends StatelessWidget {
+  const _PausedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: const Row(
+        children: [
+          Text('🌙', style: TextStyle(fontSize: 26)),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Bố mẹ đang tạm dừng máy',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RemainingCard extends StatelessWidget {
-  const _RemainingCard({required this.allowance});
+  const _RemainingCard({required this.allowance, required this.hasDailyLimit});
 
   final DailyAllowance allowance;
+  final bool hasDailyLimit;
 
   static String _duration(int minutes) {
     final h = minutes ~/ 60;
@@ -143,6 +186,26 @@ class _RemainingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!hasDailyLimit) {
+      return AppCard(
+        radius: 32,
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+        child: Column(
+          children: [
+            Text(
+              _duration(allowance.usedMinutes),
+              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Hôm nay con đã dùng. Bố mẹ chưa đặt giới hạn.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: AppColors.childTextMuted),
+            ),
+          ],
+        ),
+      );
+    }
     return AppCard(
       radius: 32,
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),

@@ -65,6 +65,36 @@ void main() {
     expect(find.textContaining('Thêm 30 phút'), findsOneWidget);
   });
 
+  testWidgets(
+    'shows the pause banner and minutes used when there is no limit',
+    (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ChildHomeScreen(
+            today: ChildToday(
+              childName: 'Bin',
+              allowance: DailyAllowance(limitMinutes: 0, usedMinutes: 75),
+              hasDailyLimit: false,
+              paused: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Bố mẹ đang tạm dừng máy'), findsOneWidget);
+      expect(find.text('1 giờ 15 phút'), findsOneWidget);
+      expect(find.textContaining('chưa đặt giới hạn'), findsOneWidget);
+    },
+  );
+
+  testWidgets('shows a spinner until the provider has data', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ChildHomeScreen()));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
   testWidgets('tapping an exhausted app opens its lock screen', (tester) async {
     await pumpHome(tester);
 

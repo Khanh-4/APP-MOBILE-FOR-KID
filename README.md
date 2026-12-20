@@ -19,13 +19,13 @@ Phía con chỉ hỗ trợ Android, vì muốn giới hạn thời gian dùng m�
 
 ## Trạng thái hiện tại
 
-Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Máy con gửi được yêu cầu xin thêm giờ lên Firestore, nhưng màn hình của con vẫn hiển thị dữ liệu mẫu và chưa nhận luật (kể cả giờ được cộng) từ Firestore.
+Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Máy con nhận luật từ Firestore, hiện tên con và số phút còn lại tính từ luật thật và số phút đã dùng, và gửi được yêu cầu xin thêm giờ.
 
 | Phần | Trạng thái |
 |---|---|
 | Chọn vai trò máy (phụ huynh / con), máy nhớ vai trò cho lần mở sau | Đã làm (đổi lại bằng nút "Đổi vai trò") |
 | Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore; chưa có thời gian dùng thật |
-| Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Có giao diện, dữ liệu mẫu |
+| Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Đã làm: tên con, giới hạn hôm nay, giờ được duyệt thêm, giới hạn từng app và Tạm dừng lấy từ Firestore; số phút lấy từ máy, cập nhật mỗi 30 giây và khi phụ huynh đổi luật (đã thử trên hai emulator). SOS vẫn là bản demo |
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm |
 | Thêm hồ sơ con (tên, năm sinh, avatar), liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
@@ -87,7 +87,7 @@ Khi app mở lên:
 
 - Chọn **"Tôi là phụ huynh"**, rồi đăng ký tài khoản (hoặc đăng nhập) để vào dashboard. Tài khoản lưu thật trên Firebase Auth của project.
 - Phụ huynh bấm **Thêm con**, nhập tên và năm sinh, app hiện mã QR. Trên máy con chọn **"Đây là máy của con"**, quét mã (hoặc gõ mã) để liên kết. Xong thì bấm vào tên con trên dashboard để đặt luật.
-- Sau khi liên kết, máy con vào màn hình chính (còn dữ liệu mẫu). Bấm **Xin thêm giờ** để gửi yêu cầu: máy phụ huynh hiện thông báo và số trên nút chuông, bấm vào để đồng ý hoặc từ chối. Bấm vào một app trong danh sách để xem màn hình khoá.
+- Sau khi liên kết, máy con vào màn hình chính: phụ huynh đổi giới hạn hôm nay thì số phút còn lại trên máy con đổi theo. Bấm **Xin thêm giờ** để gửi yêu cầu: máy phụ huynh hiện thông báo và số trên nút chuông, bấm vào để đồng ý hoặc từ chối. Bấm vào một app trong danh sách để xem màn hình khoá.
 
 Project Firebase phải bật hai cách đăng nhập **Email/Password** (phụ huynh) và **Anonymous** (máy con) ở Firebase Console → Authentication → Sign-in method, và phải deploy luật bảo mật trong [`firestore.rules`](firestore.rules):
 
