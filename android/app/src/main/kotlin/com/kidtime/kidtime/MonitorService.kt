@@ -33,6 +33,7 @@ class MonitorService : Service() {
     private lateinit var tracker: ForegroundTracker
     private lateinit var overlay: LockOverlay
     private lateinit var powerManager: PowerManager
+    private lateinit var cloud: FirestoreSync
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Chỉ đọc/ghi trên luồng [thread] (tick), trừ [overlay] chạy trên main.
@@ -64,6 +65,7 @@ class MonitorService : Service() {
         tracker = ForegroundTracker(applicationContext)
         overlay = LockOverlay(this)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        cloud = FirestoreSync(applicationContext)
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
         createChannels()
@@ -117,9 +119,15 @@ class MonitorService : Service() {
             rulesDirty = false
         }
 
+        val today = LocalDateTime.now()
+        // FR-05, FR-06: phụ huynh thấy số phút, pin, lần online cuối kể cả khi
+        // app trên máy con đã đóng. Lỗi đồng bộ không được làm hỏng việc khoá.
+        runCatching {
+            cloud.maybePush(now, today.toLocalDate().toString(), prefs.childId, totalMin, appMin)
+        }.onFailure { Log.w(TAG, "Đồng bộ Firestore lỗi", it) }
+
         val foreground = runCatching { tracker.current(now) }.getOrNull()
             ?.takeUnless { it in exempt }
-        val today = LocalDateTime.now()
         val decision = RuleEngine.decide(rules, today, totalMin, appMin, foreground)
         applyLock(decision.lock, foreground)
         if (decision.lock == null && foreground != null) {
