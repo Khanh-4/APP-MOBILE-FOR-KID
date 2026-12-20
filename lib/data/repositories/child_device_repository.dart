@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 /// Dữ liệu Firestore mà MÁY CON cần (người phụ trách: Khánh).
 ///
 /// Tách khỏi `RulesRepository` (phía phụ huynh, Hợp) vì máy con cần thứ khác:
@@ -10,6 +12,30 @@ abstract interface class ChildDeviceRepository {
   /// trường rule engine đọc (xem [deviceRulesFrom]). Phát lại mỗi khi phụ
   /// huynh đổi luật, duyệt thêm giờ hoặc bấm Tạm dừng.
   Stream<Map<String, Object?>> watchDeviceRules(String childId);
+
+  /// Tên con và tên dễ đọc của các app, cho trang chính máy con. Tách khỏi
+  /// [watchDeviceRules] vì những thứ này không gửi xuống native.
+  Stream<ChildProfile> watchProfile(String childId);
+}
+
+/// Phần hồ sơ con mà trang chính máy con hiển thị.
+class ChildProfile {
+  const ChildProfile({required this.name, this.appNames = const {}});
+
+  /// `children/{id}.name`; rỗng khi phụ huynh chưa đặt.
+  final String name;
+
+  /// `rules/current.appNames`: package → tên phụ huynh thấy khi đặt luật.
+  final Map<String, String> appNames;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChildProfile &&
+      other.name == name &&
+      mapEquals(other.appNames, appNames);
+
+  @override
+  int get hashCode => Object.hash(name, Object.hashAllUnordered(appNames.keys));
 }
 
 /// Các trường của `rules/current` mà rule engine (Dart và Kotlin) đọc.
@@ -72,5 +98,19 @@ class FakeChildDeviceRepository implements ChildDeviceRepository {
     return out.stream;
   }
 
-  Future<void> dispose() => _controller.close();
+  final _profiles = StreamController<ChildProfile>.broadcast();
+
+  /// Giả lập Firestore phát hồ sơ con mới.
+  void emitProfile(ChildProfile profile) => _profiles.add(profile);
+
+  @override
+  Stream<ChildProfile> watchProfile(String childId) {
+    watchedChildId = childId;
+    return _profiles.stream;
+  }
+
+  Future<void> dispose() async {
+    await _controller.close();
+    await _profiles.close();
+  }
 }

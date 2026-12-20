@@ -119,5 +119,30 @@ void main() {
       await child().set({'parentUid': 'p1', 'paused': true});
       expect(await repo.watchDeviceRules('c1').first, {'paused': true});
     });
+
+    test('profile has the child name and readable app names', () async {
+      await child().set({'parentUid': 'p1', 'name': 'Bin'});
+      await rulesDoc().set({
+        'appNames': {'com.google.android.youtube': 'YouTube', 'bad': 3},
+      });
+      final seen = <ChildProfile>[];
+      final sub = repo.watchProfile('c1').listen(seen.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        seen.last,
+        const ChildProfile(
+          name: 'Bin',
+          appNames: {'com.google.android.youtube': 'YouTube'},
+        ),
+      );
+      await sub.cancel();
+    });
+
+    test('profile without rules still has the name', () async {
+      await child().set({'parentUid': 'p1', 'name': 'Bin'});
+      final profile = await repo.watchProfile('c1').first;
+      expect(profile.name, 'Bin');
+      expect(profile.appNames, isEmpty);
+    });
   });
 }

@@ -52,4 +52,48 @@ class FirestoreChildDeviceRepository implements ChildDeviceRepository {
     );
     return out.stream;
   }
+
+  @override
+  Stream<ChildProfile> watchProfile(String childId) {
+    final child = _db.collection('children').doc(childId);
+    final rules = child.collection('rules').doc('current');
+
+    // Cùng hai document với watchDeviceRules; SDK dùng chung một listener
+    // cho cùng document nên không tốn thêm lượt đọc. Tên app chưa về thì vẫn
+    // phát với tên con, trang chính tự dùng package name thay.
+    late final StreamController<ChildProfile> out;
+    StreamSubscription<Object?>? childSub;
+    StreamSubscription<Object?>? rulesSub;
+    String? name;
+    var appNames = const <String, String>{};
+
+    void emit() {
+      final n = name;
+      if (n != null) out.add(ChildProfile(name: n, appNames: appNames));
+    }
+
+    out = StreamController<ChildProfile>(
+      onListen: () {
+        childSub = child.snapshots().listen((snap) {
+          final value = snap.data()?['name'];
+          name = value is String ? value : '';
+          emit();
+        }, onError: out.addError);
+        rulesSub = rules.snapshots().listen((snap) {
+          final raw = snap.data()?['appNames'];
+          appNames = {
+            if (raw is Map)
+              for (final MapEntry(:key, :value) in raw.entries)
+                if (key is String && value is String) key: value,
+          };
+          emit();
+        }, onError: out.addError);
+      },
+      onCancel: () async {
+        await childSub?.cancel();
+        await rulesSub?.cancel();
+      },
+    );
+    return out.stream;
+  }
 }

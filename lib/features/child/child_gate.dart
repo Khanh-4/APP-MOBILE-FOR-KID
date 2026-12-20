@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import 'child_home_screen.dart';
 import 'child_sync.dart';
+import 'child_today_provider.dart';
 import 'permission_setup_provider.dart';
 import 'permission_setup_screen.dart';
 
@@ -39,6 +40,8 @@ class _ChildGateState extends State<ChildGate> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<PermissionSetupProvider>().refresh();
+      // Vừa dùng app khác: số phút đã đổi, đọc lại ngay thay vì chờ 30 giây.
+      context.read<ChildTodayProvider?>()?.refresh();
     }
   }
 

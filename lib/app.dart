@@ -15,6 +15,7 @@ import 'features/auth/parent_gate.dart';
 import 'features/auth/role_selection_screen.dart';
 import 'features/child/child_gate.dart';
 import 'features/child/child_sync.dart';
+import 'features/child/child_today_provider.dart';
 import 'features/child/permission_setup_provider.dart';
 import 'features/child/usage_provider.dart';
 import 'features/child/usage_spike_screen.dart';
@@ -131,6 +132,15 @@ class KidTimeApp extends StatelessWidget {
             create: (_) => ChildSync(
               childId: context.read<PairedChild>().childId,
               repository: context.read<ChildDeviceRepository>(),
+              bridge: context.read<NativeBridge>(),
+            ),
+          ),
+          // FR-05: trang chính hiện tên con, số phút còn lại theo luật thật.
+          ChangeNotifierProvider(
+            create: (context) => ChildTodayProvider(
+              childId: context.read<PairedChild>().childId,
+              repository: context.read<ChildDeviceRepository>(),
+              sync: context.read<ChildSync>(),
               bridge: context.read<NativeBridge>(),
             ),
           ),
