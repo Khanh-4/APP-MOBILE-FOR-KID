@@ -50,8 +50,10 @@
   - Thứ tự lý do khoá: `paused` > `schedule` > `blocked` > `new_app` > `app_limit` > `daily_limit`.
   - `new_app` (FR-12): app trong `newApps` (máy con tự biết, không nằm trong luật) mà chưa có trong `approvedApps`.
     Kotlin `NewApps.kt`: app không phải app hệ thống, không có trong danh sách tên gói `known_apps` chụp lúc service chạy lần đầu
-    (không so `firstInstallTime`, vì con chỉnh lùi giờ máy là lách được);
-    service tự tạo `children/{id}/requests` loại `new_app` khi nhận `PACKAGE_ADDED` hoặc khi vừa khoá, mỗi app một lần.
+    (không so `firstInstallTime`, vì con chỉnh lùi giờ máy là lách được); gỡ hẳn app thì tên bị bỏ khỏi danh sách
+    (`PACKAGE_REMOVED` không kèm `EXTRA_REPLACING`, và lọc lại mỗi lần service khởi động), nên cài lại phải xin duyệt lại;
+    service tự tạo `children/{id}/requests/new_app_<gói>_<firstInstallTime>` loại `new_app` khi nhận `PACKAGE_ADDED` hoặc khi vừa khoá,
+    mỗi lần cài một yêu cầu (ID cố định nên SDK gửi lại khi mất xác nhận cũng không tạo bản trùng).
   - `bonus` chỉ tính khi `bonus.date` là hôm nay, và cộng vào cả giới hạn ngày lẫn giới hạn app.
   - Trường sai kiểu bị bỏ qua từng trường (khung giờ sai định dạng bị bỏ cả khung); các luật còn lại vẫn áp dụng.
   - Không bao giờ khoá: KidTime, thanh hệ thống, launcher và app gọi điện mặc định **chỉ khi là app hệ thống**.

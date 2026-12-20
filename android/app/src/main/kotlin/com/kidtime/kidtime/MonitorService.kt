@@ -55,14 +55,24 @@ class MonitorService : Service() {
     private lateinit var thread: HandlerThread
     private lateinit var handler: Handler
 
-    /** Cài app mới thì xin phụ huynh duyệt ngay, không đợi con mở app (FR-12). */
+    /**
+     * Cài app mới thì xin phụ huynh duyệt ngay, không đợi con mở app (FR-12).
+     * Gỡ hẳn app thì quên nó, để cài lại (hoặc app khác trùng tên gói) là app mới.
+     */
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pkg = intent.data?.schemeSpecificPart ?: return
+            // Cập nhật app cũng gửi REMOVED rồi ADDED, kèm EXTRA_REPLACING; giữ tên gói.
+            val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            val action = intent.action
             handler.post {
-                newApps.forget(pkg)
-                // Cập nhật app (EXTRA_REPLACING) giữ tên gói nên isNew vẫn đúng.
-                if (newApps.isNew(pkg)) newApps.requestApproval(prefs.childId, pkg, prefs.rules)
+                when {
+                    action == Intent.ACTION_PACKAGE_REMOVED && !replacing -> newApps.forgetUninstalled(pkg)
+                    action == Intent.ACTION_PACKAGE_ADDED -> {
+                        newApps.forget(pkg)
+                        if (newApps.isNew(pkg)) newApps.requestApproval(prefs.childId, pkg, prefs.rules)
+                    }
+                }
             }
         }
     }
@@ -88,7 +98,11 @@ class MonitorService : Service() {
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
         createChannels()
-        val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
         // Broadcast hệ thống vẫn tới receiver không export.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(packageReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
