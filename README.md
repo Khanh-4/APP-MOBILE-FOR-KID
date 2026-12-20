@@ -34,7 +34,7 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
 | Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
 | Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con (thử bằng nút debug), chưa nhận luật từ Firestore |
-| Thống kê, bản đồ vị trí, thông báo, PIN | Chưa làm |
+| Thống kê ngày/tuần, bản đồ vị trí và vùng an toàn, SOS, hộp thông báo, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 
