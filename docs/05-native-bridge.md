@@ -54,6 +54,8 @@
     (`PACKAGE_REMOVED` không kèm `EXTRA_REPLACING`, và lọc lại mỗi lần service khởi động), nên cài lại phải xin duyệt lại;
     service tự tạo `children/{id}/requests/new_app_<gói>_<firstInstallTime>` loại `new_app` khi nhận `PACKAGE_ADDED` hoặc khi vừa khoá,
     mỗi lần cài một yêu cầu (ID cố định nên SDK gửi lại khi mất xác nhận cũng không tạo bản trùng).
+    Bị từ chối thì màn khoá có nút "Xin bố mẹ lại": service đọc các yêu cầu `new_app` của gói đó và chỉ tạo
+    `..._r<số yêu cầu đã có>` khi không còn yêu cầu nào `pending`.
   - `bonus` chỉ tính khi `bonus.date` là hôm nay, và cộng vào cả giới hạn ngày lẫn giới hạn app.
   - Trường sai kiểu bị bỏ qua từng trường (khung giờ sai định dạng bị bỏ cả khung); các luật còn lại vẫn áp dụng.
   - Không bao giờ khoá: KidTime, thanh hệ thống, launcher và app gọi điện mặc định **chỉ khi là app hệ thống**.

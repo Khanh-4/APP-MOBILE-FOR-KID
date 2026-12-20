@@ -18,7 +18,11 @@ import android.widget.TextView
  * Không tự ẩn: [MonitorService] gọi [hide] khi app trên cùng không còn bị khoá,
  * ví dụ sau khi con bấm "Về màn hình chính".
  */
-class LockOverlay(private val context: Context) {
+class LockOverlay(
+    private val context: Context,
+    /** Con bấm "Xin bố mẹ lại" trên màn khoá app mới (FR-12). */
+    private val onReask: () -> Unit,
+) {
 
     private val windowManager =
         context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -43,10 +47,21 @@ class LockOverlay(private val context: Context) {
         }
         root.findViewById<TextView>(R.id.lock_title).setText(titleOf(reason))
         root.findViewById<TextView>(R.id.lock_message).setText(messageOf(reason))
-        // Thêm giờ chỉ mở được khoá do hết giờ; app mới, giờ nghỉ, tạm dừng thì không.
-        root.findViewById<Button>(R.id.lock_ask).visibility =
-            if (reason == LockReason.APP_LIMIT || reason == LockReason.DAILY_LIMIT) View.VISIBLE else View.GONE
+        // Thêm giờ chỉ mở được khoá do hết giờ; app mới thì xin duyệt lại; giờ
+        // nghỉ, chặn, tạm dừng thì không có nút.
+        root.findViewById<Button>(R.id.lock_ask).apply {
+            visibility = if (reason in ASKABLE) View.VISIBLE else View.GONE
+            setText(if (reason == LockReason.NEW_APP) R.string.lock_reask else R.string.lock_ask_more)
+            isEnabled = true
+        }
         shownReason = reason
+    }
+
+    /** Kết quả "Xin bố mẹ lại": thay lời nhắn trên màn khoá đang hiện. */
+    fun showNote(message: Int) {
+        val root = view ?: return
+        root.findViewById<TextView>(R.id.lock_message).setText(message)
+        root.findViewById<Button>(R.id.lock_ask).isEnabled = true
     }
 
     fun hide() {
@@ -59,7 +74,14 @@ class LockOverlay(private val context: Context) {
     private fun inflate(): View {
         val root = LayoutInflater.from(context).inflate(R.layout.lock_overlay, null)
         root.findViewById<Button>(R.id.lock_home).setOnClickListener { goHome() }
-        root.findViewById<Button>(R.id.lock_ask).setOnClickListener { openKidTime() }
+        root.findViewById<Button>(R.id.lock_ask).setOnClickListener { button ->
+            if (shownReason == LockReason.NEW_APP) {
+                button.isEnabled = false // tới khi có kết quả, chống bấm liên tục
+                onReask()
+            } else {
+                openKidTime()
+            }
+        }
         return root
     }
 
@@ -108,5 +130,6 @@ class LockOverlay(private val context: Context) {
 
     private companion object {
         const val TAG = "KidTimeLock"
+        val ASKABLE = setOf(LockReason.APP_LIMIT, LockReason.DAILY_LIMIT, LockReason.NEW_APP)
     }
 }

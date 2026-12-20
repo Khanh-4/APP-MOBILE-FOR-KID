@@ -47,6 +47,7 @@ class MonitorService : Service() {
     private var lastUsageAt = 0L
     private var exempt: Set<String> = emptySet()
     private var shownLock: LockReason? = null
+    private var lockedPackage: String? = null
     // null: chưa kiểm tra lần nào, để lần đầu luôn đồng bộ thông báo với thực tế.
     private var missingShown: List<String>? = null
     private val warned = HashSet<String>()
@@ -89,7 +90,7 @@ class MonitorService : Service() {
         prefs = MonitorPrefs(this)
         usageReader = UsageStatsReader(applicationContext)
         tracker = ForegroundTracker(applicationContext)
-        overlay = LockOverlay(this)
+        overlay = LockOverlay(this) { handler.post { reaskLockedApp() } }
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         cloud = FirestoreSync(applicationContext)
         cloudRules = FirestoreRules(applicationContext, prefs)
@@ -246,7 +247,18 @@ class MonitorService : Service() {
      * ở MỌI tick (nó tự bỏ qua nếu đang hiện đúng lý do): nút trên overlay tự ẩn
      * nó, nên nếu chỉ post khi lý do đổi, con quay lại app thật nhanh sẽ né được khoá.
      */
+    /** Nút "Xin bố mẹ lại" trên màn khoá app mới; chạy trên luồng tick. */
+    private fun reaskLockedApp() {
+        val pkg = lockedPackage
+        if (shownLock != LockReason.NEW_APP || pkg == null) {
+            mainHandler.post { overlay.showNote(R.string.lock_message_new_app) }
+            return
+        }
+        newApps.reask(prefs.childId, pkg) { message -> mainHandler.post { overlay.showNote(message) } }
+    }
+
     private fun applyLock(reason: LockReason?, packageName: String?) {
+        lockedPackage = if (reason == null) null else packageName
         if (reason == null) {
             if (shownLock != null) mainHandler.post { overlay.hide() }
         } else {
