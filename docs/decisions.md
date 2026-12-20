@@ -36,5 +36,4 @@
 - **Hệ quả:** Có code Kotlin trong repo; cần chốt service tự nghe Firestore hay giữ Flutter engine chạy nền.
 - **Chốt (12/2026):** không giữ Flutter engine chạy nền.
   - **Ghi** (usage, pin, lần online cuối): service Kotlin tự ghi bằng Firebase SDK native (`FirestoreSync`), nên vẫn chạy khi app đã đóng. Kotlin dùng chung phiên đăng nhập ẩn danh mà FlutterFire tạo, vì cả hai dùng cùng một SDK native trong process.
-  - **Đọc luật:** Dart nghe Firestore (`ChildSync`) rồi đẩy xuống service qua `updateRules`. Khi app đóng, service khoá theo luật cuối cùng đã lưu, và nhận luật mới ở lần mở app sau.
-  - Nếu cần lệnh Tạm dừng tới ngay cả khi app đóng, chuyển listener luật sang Kotlin theo cùng cách với `FirestoreSync`.
+  - **Đọc luật:** service Kotlin tự nghe `children/{id}` (cờ `paused`) và `rules/current` (`FirestoreRules`), lưu vào `MonitorPrefs` như `updateRules`. Tạm dừng, đổi luật và giờ được duyệt thêm tới máy con cả khi app đã bị vuốt tắt (đã thử trên emulator). `ChildSync` bên Dart vẫn nghe khi app mở, để trang chính tính số phút còn lại bằng đúng bộ luật đó; hai bên ghi cùng một Map nên ghi trùng không sao.

@@ -32,4 +32,19 @@ object CloudSync {
                 .filterValues { it > 0 }
                 .mapValues { (pkg, min) -> mapOf("name" to appName(pkg), "min" to min) },
         )
+
+    /** Các trường của `rules/current` mà [RuleEngine] đọc; trùng `deviceRuleFields` (Dart). */
+    val RULE_FIELDS = listOf("dailyLimitMin", "appLimits", "blockedApps", "schedules", "bonus", "approvedApps")
+
+    /**
+     * Ghép `rules/current` ([rulesDoc], null nếu phụ huynh chưa đặt luật) với cờ
+     * `paused` của `children/{id}` ([childDoc]) thành Map cùng dạng `updateRules`,
+     * giống `deviceRulesFrom` bên Dart. Bỏ `updatedAt` (Timestamp không lưu được
+     * thành JSON) và `appNames` (chỉ phụ huynh đọc).
+     */
+    fun deviceRules(childDoc: Map<String, Any?>?, rulesDoc: Map<String, Any?>?): Map<String, Any?> =
+        buildMap {
+            for (field in RULE_FIELDS) rulesDoc?.get(field)?.let { put(field, it) }
+            put("paused", childDoc?.get("paused") == true)
+        }
 }

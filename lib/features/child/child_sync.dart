@@ -12,8 +12,9 @@ import '../../native/native_bridge.dart';
 /// Firestore; mỗi lần phụ huynh đổi luật, duyệt thêm giờ hoặc bấm Tạm dừng,
 /// luật mới được đẩy xuống service qua `updateRules`.
 ///
-/// Listener sống cùng Flutter engine: khi app bị đóng, service vẫn khoá theo
-/// luật cuối cùng nó đã lưu, và nhận luật mới ở lần mở app sau (ADR-005).
+/// Listener sống cùng Flutter engine. Khi app bị đóng, service Kotlin tự nghe
+/// luật (`FirestoreRules.kt`, ADR-005); bản Dart giữ lại để trang chính biết
+/// bộ luật đang áp ([rules]) và để luật tới ngay khi app vừa mở.
 class ChildSync extends ChangeNotifier {
   ChildSync({
     required this.childId,
