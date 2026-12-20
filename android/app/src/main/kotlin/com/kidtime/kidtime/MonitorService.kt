@@ -61,7 +61,7 @@ class MonitorService : Service() {
             val pkg = intent.data?.schemeSpecificPart ?: return
             handler.post {
                 newApps.forget(pkg)
-                // Cập nhật app (EXTRA_REPLACING) không đổi firstInstallTime nên isNew vẫn đúng.
+                // Cập nhật app (EXTRA_REPLACING) giữ tên gói nên isNew vẫn đúng.
                 if (newApps.isNew(pkg)) newApps.requestApproval(prefs.childId, pkg, prefs.rules)
             }
         }
@@ -84,8 +84,7 @@ class MonitorService : Service() {
         cloud = FirestoreSync(applicationContext)
         cloudRules = FirestoreRules(applicationContext, prefs)
         newApps = NewApps(applicationContext, prefs)
-        // Lần đầu service chạy trên máy: mọi app đang có là app "cũ".
-        if (prefs.newAppsSince == 0L) prefs.newAppsSince = System.currentTimeMillis()
+        newApps.rememberInstalled()
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
         createChannels()
