@@ -19,6 +19,8 @@ data class Rules(
     /** Ngày (`yyyy-MM-dd`) được duyệt thêm giờ và số phút thêm (FR-11). */
     val bonusDate: String? = null,
     val bonusMinutes: Int = 0,
+    /** App mới cài đã được phụ huynh duyệt (FR-12). */
+    val approvedApps: Set<String> = emptySet(),
     val paused: Boolean = false,
 ) {
     companion object {
@@ -57,6 +59,8 @@ data class Rules(
                     .mapNotNull { (it as? Map<*, *>)?.let(Schedule::fromMap) },
                 bonusDate = bonus?.get("date") as? String,
                 bonusMinutes = (bonus?.get("minutes") as? Number)?.toInt() ?: 0,
+                approvedApps = (map["approvedApps"] as? List<*>).orEmpty()
+                    .filterIsInstance<String>().toSet(),
                 paused = map["paused"] as? Boolean ?: false,
             )
         }
@@ -103,6 +107,7 @@ enum class LockReason(val wire: String) {
     PAUSED("paused"),
     SCHEDULE("schedule"),
     BLOCKED("blocked"),
+    NEW_APP("new_app"),
     APP_LIMIT("app_limit"),
     DAILY_LIMIT("daily_limit"),
 }
@@ -119,8 +124,11 @@ object RuleEngine {
      * Quyết định cho app [foreground] đang mở. [foreground] là null khi đang ở
      * màn hình chính, KidTime hoặc app được miễn: khi đó không bao giờ khoá.
      *
-     * Thứ tự ưu tiên lý do: tạm dừng > giờ cấm > app bị chặn > giới hạn app >
-     * giới hạn ngày; lý do đứng trước là lời giải thích rõ nhất cho trẻ.
+     * [newApps]: các app máy con biết là mới cài sau khi bắt đầu giám sát
+     * (FR-12); app trong đó mà chưa có trong [Rules.approvedApps] thì bị khoá.
+     *
+     * Thứ tự ưu tiên lý do: tạm dừng > giờ cấm > app bị chặn > app mới chờ
+     * duyệt > giới hạn app > giới hạn ngày; lý do đứng trước là lời giải thích rõ nhất cho trẻ.
      * Thêm giờ được duyệt hôm nay cộng vào cả giới hạn ngày lẫn giới hạn app,
      * để "xin thêm 15 phút" mở được app vừa bị khoá (kịch bản demo 2).
      */
@@ -130,11 +138,15 @@ object RuleEngine {
         totalMin: Int,
         appMin: Map<String, Int>,
         foreground: String?,
+        newApps: Set<String> = emptySet(),
     ): Decision {
         if (foreground == null) return Decision(lock = null, minutesLeft = null)
         if (rules.paused) return Decision(LockReason.PAUSED, 0)
         if (rules.schedules.any { it.isActive(now) }) return Decision(LockReason.SCHEDULE, 0)
         if (foreground in rules.blockedApps) return Decision(LockReason.BLOCKED, 0)
+        if (foreground in newApps && foreground !in rules.approvedApps) {
+            return Decision(LockReason.NEW_APP, 0)
+        }
 
         val bonus = if (rules.bonusDate == now.toLocalDate().toString()) rules.bonusMinutes else 0
         val appLeft = rules.appLimits[foreground]

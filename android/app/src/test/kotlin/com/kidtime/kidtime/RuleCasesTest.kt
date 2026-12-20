@@ -39,6 +39,9 @@ class RuleCasesTest {
                 totalMin = case.getInt("totalMin"),
                 appMin = apps,
                 foreground = case.optStringOrNull("foreground"),
+                newApps = case.optJSONArray("newApps")
+                    ?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() }
+                    .orEmpty(),
             )
             if (actual == expected) null
             else "${case.getString("name")}: mong $expected, nhận $actual"

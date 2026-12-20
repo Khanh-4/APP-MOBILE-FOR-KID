@@ -1,5 +1,55 @@
 [
   {
+    "name": "new app waiting for approval locks",
+    "rules": {"dailyLimitMin": {"mon": 120}},
+    "now": "2026-12-14T15:00",
+    "totalMin": 10,
+    "apps": {},
+    "foreground": "com.example.game",
+    "newApps": ["com.example.game"],
+    "expect": {"lock": "new_app", "minutesLeft": 0}
+  },
+  {
+    "name": "approved new app follows the normal limits",
+    "rules": {"dailyLimitMin": {"mon": 120}, "approvedApps": ["com.example.game"]},
+    "now": "2026-12-14T15:00",
+    "totalMin": 10,
+    "apps": {},
+    "foreground": "com.example.game",
+    "newApps": ["com.example.game"],
+    "expect": {"lock": null, "minutesLeft": 110}
+  },
+  {
+    "name": "a new app only locks itself",
+    "rules": {},
+    "now": "2026-12-14T15:00",
+    "totalMin": 10,
+    "apps": {},
+    "foreground": "com.google.android.youtube",
+    "newApps": ["com.example.game"],
+    "expect": {"lock": null, "minutesLeft": null}
+  },
+  {
+    "name": "blocked beats new app",
+    "rules": {"blockedApps": ["com.example.game"]},
+    "now": "2026-12-14T15:00",
+    "totalMin": 0,
+    "apps": {},
+    "foreground": "com.example.game",
+    "newApps": ["com.example.game"],
+    "expect": {"lock": "blocked", "minutesLeft": 0}
+  },
+  {
+    "name": "new app beats app limit",
+    "rules": {"appLimits": {"com.example.game": 30}},
+    "now": "2026-12-14T15:00",
+    "totalMin": 40,
+    "apps": {"com.example.game": 40},
+    "foreground": "com.example.game",
+    "newApps": ["com.example.game"],
+    "expect": {"lock": "new_app", "minutesLeft": 0}
+  },
+  {
     "name": "no rules never locks",
     "rules": {},
     "now": "2026-12-14T15:00",

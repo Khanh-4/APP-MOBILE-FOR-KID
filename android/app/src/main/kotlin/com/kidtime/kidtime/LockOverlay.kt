@@ -43,6 +43,9 @@ class LockOverlay(private val context: Context) {
         }
         root.findViewById<TextView>(R.id.lock_title).setText(titleOf(reason))
         root.findViewById<TextView>(R.id.lock_message).setText(messageOf(reason))
+        // Thêm giờ chỉ mở được khoá do hết giờ; app mới, giờ nghỉ, tạm dừng thì không.
+        root.findViewById<Button>(R.id.lock_ask).visibility =
+            if (reason == LockReason.APP_LIMIT || reason == LockReason.DAILY_LIMIT) View.VISIBLE else View.GONE
         shownReason = reason
     }
 
@@ -90,6 +93,7 @@ class LockOverlay(private val context: Context) {
         LockReason.PAUSED -> R.string.lock_title_paused
         LockReason.SCHEDULE -> R.string.lock_title_schedule
         LockReason.BLOCKED -> R.string.lock_title_blocked
+        LockReason.NEW_APP -> R.string.lock_title_new_app
         LockReason.APP_LIMIT, LockReason.DAILY_LIMIT -> R.string.lock_title_limit
     }
 
@@ -97,6 +101,7 @@ class LockOverlay(private val context: Context) {
         LockReason.PAUSED -> R.string.lock_message_paused
         LockReason.SCHEDULE -> R.string.lock_message_schedule
         LockReason.BLOCKED -> R.string.lock_message_blocked
+        LockReason.NEW_APP -> R.string.lock_message_new_app
         LockReason.APP_LIMIT -> R.string.lock_message_app_limit
         LockReason.DAILY_LIMIT -> R.string.lock_message_daily_limit
     }
