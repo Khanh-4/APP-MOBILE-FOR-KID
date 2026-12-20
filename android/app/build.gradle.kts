@@ -52,6 +52,13 @@ flutter {
 }
 
 dependencies {
+    // Service ghi usage, pin, lần online cuối lên Firestore khi app đã đóng
+    // (FirestoreSync, ADR-005). Cùng BoM với FlutterFire (firebase_core 5.2.0)
+    // để Dart và Kotlin dùng chung một bản SDK và một phiên đăng nhập.
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-auth")
+
     // Unit test JVM cho RuleEngine (NFR-12): cd android; ./gradlew :app:testDebugUnitTest
     testImplementation("junit:junit:4.13.2")
     // android.jar chỉ có org.json dạng stub ("not mocked"); bản thật để đọc rule_cases.json.

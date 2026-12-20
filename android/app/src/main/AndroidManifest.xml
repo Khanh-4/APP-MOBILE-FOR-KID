@@ -78,6 +78,12 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.HOME"/>
         </intent>
+        <!-- Thấy các app có biểu tượng trên màn hình chính, để ghi tên app
+             ("YouTube") thay vì tên gói lên Firestore cho phụ huynh đọc. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

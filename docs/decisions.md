@@ -34,3 +34,7 @@
 - **Bối cảnh:** Flutter không chạy liên tục khi app đóng; không có API Dart cho UsageStats/overlay.
 - **Quyết định:** Foreground Service Kotlin, giao tiếp qua `MethodChannel`/`EventChannel` (`05-native-bridge.md`).
 - **Hệ quả:** Có code Kotlin trong repo; cần chốt service tự nghe Firestore hay giữ Flutter engine chạy nền.
+- **Chốt (12/2026):** không giữ Flutter engine chạy nền.
+  - **Ghi** (usage, pin, lần online cuối): service Kotlin tự ghi bằng Firebase SDK native (`FirestoreSync`), nên vẫn chạy khi app đã đóng. Kotlin dùng chung phiên đăng nhập ẩn danh mà FlutterFire tạo, vì cả hai dùng cùng một SDK native trong process.
+  - **Đọc luật:** Dart nghe Firestore (`ChildSync`) rồi đẩy xuống service qua `updateRules`. Khi app đóng, service khoá theo luật cuối cùng đã lưu, và nhận luật mới ở lần mở app sau.
+  - Nếu cần lệnh Tạm dừng tới ngay cả khi app đóng, chuyển listener luật sang Kotlin theo cùng cách với `FirestoreSync`.
