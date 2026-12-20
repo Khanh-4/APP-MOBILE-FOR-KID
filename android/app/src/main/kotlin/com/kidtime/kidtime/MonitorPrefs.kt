@@ -96,6 +96,29 @@ class MonitorPrefs(context: Context) {
             ?: JSONArray()
 
     /**
+     * Mốc (epoch ms) để biết app nào là "mới cài" (FR-12, [NewApps]): lúc
+     * service chạy lần đầu trên máy; 0 khi chưa đặt. Không đổi khi liên kết lại.
+     */
+    var newAppsSince: Long
+        get() = prefs.getLong(KEY_NEW_APPS_SINCE, 0L)
+        set(value) = prefs.edit().putLong(KEY_NEW_APPS_SINCE, value).apply()
+
+    /** Các app mới đã xin phụ huynh duyệt, khoá `"childId|tên gói"`. */
+    fun hasRequestedApp(key: String): Boolean = key in requestedApps()
+
+    fun addRequestedApp(key: String) {
+        prefs.edit().putStringSet(KEY_REQUESTED_APPS, requestedApps() + key).apply()
+    }
+
+    fun removeRequestedApp(key: String) {
+        prefs.edit().putStringSet(KEY_REQUESTED_APPS, requestedApps() - key).apply()
+    }
+
+    // Sao chép: không được sửa Set mà getStringSet trả về.
+    private fun requestedApps(): Set<String> =
+        prefs.getStringSet(KEY_REQUESTED_APPS, null)?.toSet().orEmpty()
+
+    /**
      * Luật đang áp dụng (`updateRules`). Lưu dạng JSON để service vẫn áp luật
      * sau khi bị kill hoặc khởi động lại máy, khi chưa nhận được luật mới.
      * JSON hỏng hoặc chưa có luật thì trả [Rules.NONE] (không khoá gì).
@@ -142,6 +165,8 @@ class MonitorPrefs(context: Context) {
         private const val KEY_PERMISSION_LOST_AT = "permission_lost_at"
         private const val KEY_PERMISSION_INCIDENTS = "permission_incidents"
         private const val MAX_INCIDENTS = 50
+        private const val KEY_NEW_APPS_SINCE = "new_apps_since"
+        private const val KEY_REQUESTED_APPS = "requested_apps"
 
         /** JSONObject/JSONArray lồng nhau thành Map/List thường cho [Rules.fromMap]. */
         private fun toMap(json: JSONObject): Map<String, Any?> =

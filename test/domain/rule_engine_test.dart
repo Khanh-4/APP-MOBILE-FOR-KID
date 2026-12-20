@@ -25,6 +25,7 @@ void main() {
         totalMin: c['totalMin']! as int,
         appMin: (c['apps']! as Map<String, Object?>).cast<String, int>(),
         foreground: c['foreground'] as String?,
+        newApps: {...?(c['newApps'] as List<Object?>?)?.cast<String>()},
       );
 
       expect(
@@ -42,6 +43,7 @@ void main() {
       'paused',
       'schedule',
       'blocked',
+      'new_app',
       'app_limit',
       'daily_limit',
     ]);

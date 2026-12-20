@@ -12,11 +12,13 @@
     <string name="lock_title_limit">Hết giờ chơi rồi</string>
     <string name="lock_title_blocked">App này đang tạm khoá</string>
     <string name="lock_title_schedule">Đến giờ nghỉ rồi</string>
+    <string name="lock_title_new_app">App mới cần bố mẹ duyệt</string>
     <string name="lock_title_paused">Bố mẹ đang tạm dừng máy</string>
     <string name="lock_message_app_limit">Con đã dùng hết thời gian của app này hôm nay. Nghỉ mắt một chút nhé!</string>
     <string name="lock_message_daily_limit">Con đã dùng hết thời gian của hôm nay. Mai mình chơi tiếp nhé!</string>
     <string name="lock_message_blocked">Bố mẹ chưa cho dùng app này. Con có thể hỏi bố mẹ nhé.</string>
     <string name="lock_message_schedule">Đây là khung giờ nghỉ bố mẹ đã đặt. Hết giờ nghỉ là dùng lại được.</string>
+    <string name="lock_message_new_app">KidTime đã gửi yêu cầu cho bố mẹ. Bố mẹ duyệt xong là con dùng được.</string>
     <string name="lock_message_paused">Máy sẽ mở lại khi bố mẹ bấm tiếp tục.</string>
 
     <!-- Máy con mất quyền bắt buộc (con tắt trong Cài đặt). -->

@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -35,6 +37,7 @@ class MonitorService : Service() {
     private lateinit var powerManager: PowerManager
     private lateinit var cloud: FirestoreSync
     private lateinit var cloudRules: FirestoreRules
+    private lateinit var newApps: NewApps
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Chỉ đọc/ghi trên luồng [thread] (tick), trừ [overlay] chạy trên main.
@@ -52,6 +55,18 @@ class MonitorService : Service() {
     private lateinit var thread: HandlerThread
     private lateinit var handler: Handler
 
+    /** Cài app mới thì xin phụ huynh duyệt ngay, không đợi con mở app (FR-12). */
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            handler.post {
+                newApps.forget(pkg)
+                // Cập nhật app (EXTRA_REPLACING) không đổi firstInstallTime nên isNew vẫn đúng.
+                if (newApps.isNew(pkg)) newApps.requestApproval(prefs.childId, pkg, prefs.rules)
+            }
+        }
+    }
+
     private val tickRunnable = object : Runnable {
         override fun run() {
             tick()
@@ -68,9 +83,19 @@ class MonitorService : Service() {
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         cloud = FirestoreSync(applicationContext)
         cloudRules = FirestoreRules(applicationContext, prefs)
+        newApps = NewApps(applicationContext, prefs)
+        // Lần đầu service chạy trên máy: mọi app đang có là app "cũ".
+        if (prefs.newAppsSince == 0L) prefs.newAppsSince = System.currentTimeMillis()
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
         createChannels()
+        val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+        // Broadcast hệ thống vẫn tới receiver không export.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(packageReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(packageReceiver, filter)
+        }
         rulesDirty = true
         isRunning = true
     }
@@ -92,6 +117,7 @@ class MonitorService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        unregisterReceiver(packageReceiver)
         handler.removeCallbacksAndMessages(null)
         thread.quitSafely()
         // Tắt giám sát thì không được để màn khoá kẹt lại trên máy.
@@ -135,7 +161,10 @@ class MonitorService : Service() {
 
         val foreground = runCatching { tracker.current(now) }.getOrNull()
             ?.takeUnless { it in exempt }
-        val decision = RuleEngine.decide(rules, today, totalMin, appMin, foreground)
+        val fresh = if (foreground != null && newApps.isNew(foreground)) setOf(foreground) else emptySet()
+        val decision = RuleEngine.decide(rules, today, totalMin, appMin, foreground, fresh)
+        // Bù khi lỡ broadcast cài app (service chưa chạy lúc cài).
+        if (decision.lock == LockReason.NEW_APP) newApps.requestApproval(prefs.childId, foreground!!, rules)
         applyLock(decision.lock, foreground)
         if (decision.lock == null && foreground != null) {
             maybeWarn(today.toLocalDate().toString(), foreground, decision.minutesLeft)

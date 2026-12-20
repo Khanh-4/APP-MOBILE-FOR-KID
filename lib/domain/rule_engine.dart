@@ -14,6 +14,7 @@ enum LockReason {
   paused('paused'),
   schedule('schedule'),
   blocked('blocked'),
+  newApp('new_app'),
   appLimit('app_limit'),
   dailyLimit('daily_limit');
 
@@ -104,6 +105,7 @@ class Rules {
     this.schedules = const [],
     this.bonusDate,
     this.bonusMinutes = 0,
+    this.approvedApps = const {},
     this.paused = false,
   });
 
@@ -129,6 +131,9 @@ class Rules {
   /// Ngày (`yyyy-MM-dd`) được duyệt thêm giờ và số phút thêm (FR-11).
   final String? bonusDate;
   final int bonusMinutes;
+
+  /// App mới cài đã được phụ huynh duyệt (FR-12).
+  final Set<String> approvedApps;
   final bool paused;
 
   /// Trường sai kiểu bị bỏ qua thay vì làm hỏng cả bộ luật, giống Kotlin:
@@ -139,6 +144,7 @@ class Rules {
     final blocked = map['blockedApps'];
     final schedules = map['schedules'];
     final bonus = map['bonus'];
+    final approved = map['approvedApps'];
     final bonusDate = bonus is Map ? bonus['date'] : null;
     final bonusMinutes = bonus is Map ? bonus['minutes'] : null;
     return Rules(
@@ -161,6 +167,7 @@ class Rules {
       ],
       bonusDate: bonusDate is String ? bonusDate : null,
       bonusMinutes: bonusMinutes is num ? bonusMinutes.toInt() : 0,
+      approvedApps: {if (approved is List) ...approved.whereType<String>()},
       paused: map['paused'] == true,
     );
   }
@@ -191,16 +198,18 @@ class Decision {
 
 abstract final class RuleEngine {
   /// Quyết định cho app [foreground] đang mở; null là màn hình chính, KidTime
-  /// hoặc app được miễn: khi đó không bao giờ khoá.
+  /// hoặc app được miễn: khi đó không bao giờ khoá. [newApps]: app máy con
+  /// biết là mới cài sau khi bắt đầu giám sát (FR-12), chưa duyệt thì khoá.
   ///
-  /// Thứ tự ưu tiên: tạm dừng > giờ cấm > app bị chặn > giới hạn app > giới
-  /// hạn ngày. Thêm giờ được duyệt hôm nay cộng vào cả hai loại giới hạn.
+  /// Thứ tự ưu tiên: tạm dừng > giờ cấm > app bị chặn > app mới chờ duyệt >
+  /// giới hạn app > giới hạn ngày. Thêm giờ được duyệt hôm nay cộng vào cả hai loại giới hạn.
   static Decision decide({
     required Rules rules,
     required DateTime now,
     required int totalMin,
     required Map<String, int> appMin,
     required String? foreground,
+    Set<String> newApps = const {},
   }) {
     if (foreground == null) return const Decision();
     if (rules.paused) {
@@ -211,6 +220,10 @@ abstract final class RuleEngine {
     }
     if (rules.blockedApps.contains(foreground)) {
       return const Decision(lock: LockReason.blocked, minutesLeft: 0);
+    }
+    if (newApps.contains(foreground) &&
+        !rules.approvedApps.contains(foreground)) {
+      return const Decision(lock: LockReason.newApp, minutesLeft: 0);
     }
 
     final bonus = rules.bonusDate == _isoDate(now) ? rules.bonusMinutes : 0;
