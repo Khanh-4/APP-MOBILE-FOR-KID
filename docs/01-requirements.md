@@ -17,20 +17,20 @@
 | FR-01 | Tài khoản | Phụ huynh đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu và Google; quên mật khẩu | PH | Must | Hợp | Đã làm (Google: có code, cần cấu hình SHA-1/Firebase, chưa thử máy thật) |
 | FR-02 | Tài khoản | Lần đầu mở app, chọn vai trò máy (Phụ huynh / Trẻ em); vai trò lưu cục bộ | Cả hai | Must | Hợp | Đã làm |
 | FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Đã làm (avatar chọn từ bộ có sẵn) |
-| FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Chưa làm |
-| FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Chưa làm |
-| FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Chưa làm |
-| FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Đã làm phía PH (lưu Firestore); máy con chưa nhận |
-| FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Đã làm phía PH (lưu Firestore); máy con chưa nhận |
-| FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Đã làm phía máy con; chờ nhận luật từ Firestore |
-| FR-10 | Khóa | PH bấm "Tạm dừng" để khóa/mở toàn bộ máy con ngay lập tức | Cả hai | Must | Hợp + Khánh | Phía PH đã làm (ghi `paused` lên Firestore); máy con chưa đọc |
+| FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Đã làm: hướng dẫn từng quyền (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền), kiểm tra lại mỗi lần mở app |
+| FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Đã làm: service chạy nền ghi số phút hôm nay theo app, pin, lần online cuối lên `children/{id}/usage/{ngày}`, kể cả khi app đã đóng. Chu kỳ là 2 phút, chưa đạt 1 phút như yêu cầu |
+| FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Một phần: danh sách con, Tạm dừng, thêm con đọc/ghi Firestore; tổng thời gian, top app, pin, lần online chưa đọc `usage` (đang dùng dữ liệu mẫu) |
+| FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Đã làm: PH lưu Firestore; service máy con nghe `rules/current` realtime và áp luật, kể cả khi app đã đóng |
+| FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Đã làm: PH lưu Firestore; máy con khoá trong khung giờ cấm, kể cả khi app đã đóng |
+| FR-09 | Khóa | Máy con hiện màn hình khóa khi hết giờ, app bị chặn hoặc trong giờ cấm; cảnh báo trước 5 phút và 1 phút | Trẻ | Must | Khánh | Đã làm: khoá bằng overlay khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút |
+| FR-10 | Khóa | PH bấm "Tạm dừng" để khóa/mở toàn bộ máy con ngay lập tức | Cả hai | Must | Hợp + Khánh | Đã làm: PH ghi `paused`; service máy con nghe `children/{id}` và khoá/mở ngay, kể cả khi app đã đóng |
 | FR-11 | Yêu cầu | Con gửi yêu cầu thêm 15/30/60 phút kèm lý do; PH duyệt/từ chối; kết quả áp dụng ngay | Cả hai | Must | Hợp + Khánh | Đã làm: con gửi, PH duyệt realtime, cộng `rules.bonus`; máy con áp dụng ngay (cả khi app đã đóng) |
-| FR-12 | Yêu cầu | App mới cài trên máy con bị khóa tới khi PH duyệt | Cả hai | Could | Hợp + Khánh | Đã làm: máy con khoá app không phải app hệ thống cài sau lần đầu bật giám sát, tự gửi yêu cầu `new_app`; PH duyệt → `rules.approvedApps` → mở khoá |
-| FR-13 | Vị trí | PH xem vị trí hiện tại của con trên bản đồ; tạo vùng an toàn (tâm + bán kính); nhận thông báo khi con vào/ra vùng | PH | Should | Trân | Chưa làm |
-| FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Chưa làm |
-| FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Chưa làm |
-| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 30 phút | PH | Must | Trân | Chưa làm |
-| FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | Chưa làm |
+| FR-12 | Yêu cầu | App mới cài trên máy con bị khóa tới khi PH duyệt | Cả hai | Could | Hợp + Khánh | Đã làm: máy con khoá app không phải app hệ thống cài sau lần đầu bật giám sát (gỡ rồi cài lại cũng tính là mới), tự gửi yêu cầu `new_app`; PH duyệt → `rules.approvedApps` → mở khoá; bị từ chối thì con bấm "Xin bố mẹ lại" |
+| FR-13 | Vị trí | PH xem vị trí hiện tại của con trên bản đồ; tạo vùng an toàn (tâm + bán kính); nhận thông báo khi con vào/ra vùng | PH | Should | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
+| FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
+| FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
+| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 30 phút | PH | Must | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
+| FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
 
 Ưu tiên theo MoSCoW: **Must** (bắt buộc cho demo) → **Should** → **Could**. Báo cáo cần 8–15 dòng: có thể gộp FR-01/02 và FR-03/04 khi lập bảng.
 
