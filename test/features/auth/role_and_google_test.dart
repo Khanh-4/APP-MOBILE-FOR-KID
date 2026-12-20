@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kidtime/app.dart';
 import 'package:kidtime/data/local/device_store.dart';
 import 'package:kidtime/data/repositories/auth_repository.dart';
+import 'package:kidtime/data/repositories/child_device_repository.dart';
 import 'package:kidtime/data/repositories/fake_auth_repository.dart';
 import 'package:kidtime/data/repositories/fake_child_repository.dart';
 import 'package:kidtime/data/repositories/firebase_auth_repository.dart';
@@ -30,6 +31,7 @@ void main() {
         pairingRepository: FakePairingRepository(),
         rulesRepository: FakeRulesRepository(),
         requestRepository: FakeRequestRepository(),
+        childDeviceRepository: FakeChildDeviceRepository(),
         deviceStore: store,
         nativeBridge: FakeNativeBridge(),
         initialRole: initialRole,

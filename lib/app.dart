@@ -5,6 +5,7 @@ import 'core/routes.dart';
 import 'core/theme/app_theme.dart';
 import 'data/local/device_store.dart';
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/child_device_repository.dart';
 import 'data/repositories/child_repository.dart';
 import 'data/repositories/pairing_repository.dart';
 import 'data/repositories/request_repository.dart';
@@ -13,6 +14,7 @@ import 'features/auth/auth_state_provider.dart';
 import 'features/auth/parent_gate.dart';
 import 'features/auth/role_selection_screen.dart';
 import 'features/child/child_gate.dart';
+import 'features/child/child_sync.dart';
 import 'features/child/permission_setup_provider.dart';
 import 'features/child/usage_provider.dart';
 import 'features/child/usage_spike_screen.dart';
@@ -33,6 +35,7 @@ class KidTimeApp extends StatelessWidget {
     required this.pairingRepository,
     required this.rulesRepository,
     required this.requestRepository,
+    required this.childDeviceRepository,
     required this.deviceStore,
     required this.nativeBridge,
     this.initialRole,
@@ -43,6 +46,9 @@ class KidTimeApp extends StatelessWidget {
   final PairingRepository pairingRepository;
   final RulesRepository rulesRepository;
   final RequestRepository requestRepository;
+
+  /// Luật cho máy con đã liên kết (Khánh).
+  final ChildDeviceRepository childDeviceRepository;
   final DeviceStore deviceStore;
 
   /// Vai trò đã lưu trên máy (FR-02): mở thẳng màn của vai trò đó, không có
@@ -61,6 +67,7 @@ class KidTimeApp extends StatelessWidget {
         Provider<PairingRepository>.value(value: pairingRepository),
         Provider<RulesRepository>.value(value: rulesRepository),
         Provider<RequestRepository>.value(value: requestRepository),
+        Provider<ChildDeviceRepository>.value(value: childDeviceRepository),
         Provider<DeviceStore>.value(value: deviceStore),
         Provider<NativeBridge>.value(value: nativeBridge),
         // FR-11: máy con gửi yêu cầu từ trang chính lẫn màn khóa.
@@ -112,9 +119,22 @@ class KidTimeApp extends StatelessWidget {
     // Máy con: chưa liên kết thì quét QR (FR-03), rồi kiểm tra quyền
     // trước khi vào trang chính (FR-04).
     AppRoutes.childHome: (_) => ChildPairingGate(
-      builder: (context) => ChangeNotifierProvider(
-        create: (_) =>
-            PermissionSetupProvider(bridge: context.read<NativeBridge>()),
+      builder: (context) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) =>
+                PermissionSetupProvider(bridge: context.read<NativeBridge>()),
+          ),
+          // FR-04, FR-09: bật giám sát với childId thật, nhận luật từ
+          // Firestore. ChildGate gọi start() khi đã đủ quyền.
+          ChangeNotifierProvider(
+            create: (_) => ChildSync(
+              childId: context.read<PairedChild>().childId,
+              repository: context.read<ChildDeviceRepository>(),
+              bridge: context.read<NativeBridge>(),
+            ),
+          ),
+        ],
         child: const ChildGate(),
       ),
     ),

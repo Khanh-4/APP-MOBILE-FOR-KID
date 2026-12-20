@@ -29,11 +29,11 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | Màn hình khoá khi hết giờ | Có giao diện, chưa khoá app thật |
 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm |
 | Thêm hồ sơ con (tên, năm sinh, avatar), liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
-| Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con chưa đọc luật này |
+| Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con nghe luật realtime khi app đang mở (có test, chưa thử trên hai máy thật) |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
 | Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm, chưa đồng bộ lên Firestore |
 | Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
-| Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con (thử bằng nút debug), chưa nhận luật từ Firestore |
+| Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con. Luật, Tạm dừng và giờ được duyệt thêm đến từ Firestore khi app máy con đang mở; đóng app thì giữ luật cuối cùng (ADR-005) |
 | Thống kê ngày/tuần, bản đồ vị trí và vùng an toàn, SOS, hộp thông báo, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
