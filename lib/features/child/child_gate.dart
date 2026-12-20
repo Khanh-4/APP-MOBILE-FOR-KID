@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'child_home_screen.dart';
+import 'child_sync.dart';
 import 'permission_setup_provider.dart';
 import 'permission_setup_screen.dart';
 
@@ -67,6 +68,12 @@ class _ChildGateState extends State<ChildGate> with WidgetsBindingObserver {
         data: AppTheme.child(),
         child: const PermissionSetupScreen(),
       );
+    }
+    // Đủ quyền: bật giám sát và nhận luật (FR-04, FR-09). start() chỉ chạy
+    // lần đầu; null trong test không dựng ChildSync.
+    final sync = context.read<ChildSync?>();
+    if (sync != null && !sync.isStarted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => sync.start());
     }
     return const ChildHomeScreen();
   }

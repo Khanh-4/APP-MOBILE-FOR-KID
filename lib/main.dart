@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/local/device_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/firestore_child_device_repository.dart';
 import 'data/repositories/firestore_child_repository.dart';
 import 'data/repositories/firestore_pairing_repository.dart';
 import 'data/repositories/firestore_request_repository.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
       pairingRepository: FirestorePairingRepository(),
       rulesRepository: FirestoreRulesRepository(),
       requestRepository: FirestoreRequestRepository(),
+      childDeviceRepository: FirestoreChildDeviceRepository(),
       deviceStore: deviceStore,
       nativeBridge: nativeBridge,
       initialRole: initialRole,
