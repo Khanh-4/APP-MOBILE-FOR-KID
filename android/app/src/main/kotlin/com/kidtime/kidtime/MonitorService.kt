@@ -34,6 +34,7 @@ class MonitorService : Service() {
     private lateinit var overlay: LockOverlay
     private lateinit var powerManager: PowerManager
     private lateinit var cloud: FirestoreSync
+    private lateinit var cloudRules: FirestoreRules
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Chỉ đọc/ghi trên luồng [thread] (tick), trừ [overlay] chạy trên main.
@@ -66,6 +67,7 @@ class MonitorService : Service() {
         overlay = LockOverlay(this)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         cloud = FirestoreSync(applicationContext)
+        cloudRules = FirestoreRules(applicationContext, prefs)
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
         createChannels()
@@ -94,6 +96,7 @@ class MonitorService : Service() {
         thread.quitSafely()
         // Tắt giám sát thì không được để màn khoá kẹt lại trên máy.
         mainHandler.removeCallbacksAndMessages(null)
+        cloudRules.stop()
         overlay.hide()
         super.onDestroy()
     }
@@ -105,6 +108,10 @@ class MonitorService : Service() {
      * tính lại số phút, rồi hỏi [RuleEngine] có phải khoá hay cảnh báo không.
      */
     private fun tick() {
+        // Nghe luật trước mọi lệnh return: Tạm dừng phải tới máy cả khi màn hình
+        // tắt hay thiếu quyền, để lúc con mở máy là khoá ngay.
+        val childId = prefs.childId
+        if (childId != cloudRules.listeningTo) mainHandler.post { cloudRules.ensure(childId) }
         // Màn hình tắt thì không ai dùng app: bỏ qua cho đỡ tốn pin.
         if (!powerManager.isInteractive) return
         val hasUsage = usageReader.hasPermission()
@@ -310,7 +317,7 @@ class MonitorService : Service() {
         /** Mốc cảnh báo, từ lớn đến nhỏ (FR-09). */
         private val WARN_AT = listOf(5, 1)
 
-        /** Đặt khi `updateRules` lưu luật mới; tick kế tiếp đọc lại từ prefs. */
+        /** Đặt khi `updateRules` hoặc [FirestoreRules] lưu luật mới; tick kế tiếp đọc lại từ prefs. */
         @Volatile
         var rulesDirty: Boolean = true
 
