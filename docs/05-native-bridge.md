@@ -49,7 +49,8 @@
   - `schedules[].days`: ISO, 1 = thứ Hai … 7 = Chủ nhật, là ngày khung giờ **bắt đầu**; `end < start` là khung qua đêm.
   - Thứ tự lý do khoá: `paused` > `schedule` > `blocked` > `new_app` > `app_limit` > `daily_limit`.
   - `new_app` (FR-12): app trong `newApps` (máy con tự biết, không nằm trong luật) mà chưa có trong `approvedApps`.
-    Kotlin `NewApps.kt`: app không phải app hệ thống có `firstInstallTime` sau mốc `new_apps_since` (lần đầu service chạy);
+    Kotlin `NewApps.kt`: app không phải app hệ thống, không có trong danh sách tên gói `known_apps` chụp lúc service chạy lần đầu
+    (không so `firstInstallTime`, vì con chỉnh lùi giờ máy là lách được);
     service tự tạo `children/{id}/requests` loại `new_app` khi nhận `PACKAGE_ADDED` hoặc khi vừa khoá, mỗi app một lần.
   - `bonus` chỉ tính khi `bonus.date` là hôm nay, và cộng vào cả giới hạn ngày lẫn giới hạn app.
   - Trường sai kiểu bị bỏ qua từng trường (khung giờ sai định dạng bị bỏ cả khung); các luật còn lại vẫn áp dụng.

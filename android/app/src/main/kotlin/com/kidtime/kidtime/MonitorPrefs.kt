@@ -96,12 +96,14 @@ class MonitorPrefs(context: Context) {
             ?: JSONArray()
 
     /**
-     * Mốc (epoch ms) để biết app nào là "mới cài" (FR-12, [NewApps]): lúc
-     * service chạy lần đầu trên máy; 0 khi chưa đặt. Không đổi khi liên kết lại.
+     * Tên gói các app đã có trên máy lúc service chạy lần đầu (FR-12, [NewApps]);
+     * null khi chưa chụp. App không có trong đây (và không phải app hệ thống)
+     * là app mới. Không đổi khi liên kết lại.
      */
-    var newAppsSince: Long
-        get() = prefs.getLong(KEY_NEW_APPS_SINCE, 0L)
-        set(value) = prefs.edit().putLong(KEY_NEW_APPS_SINCE, value).apply()
+    var knownApps: Set<String>?
+        // Sao chép: không được sửa Set mà getStringSet trả về.
+        get() = prefs.getStringSet(KEY_KNOWN_APPS, null)?.toSet()
+        set(value) = prefs.edit().putStringSet(KEY_KNOWN_APPS, value).apply()
 
     /** Các app mới đã xin phụ huynh duyệt, khoá `"childId|tên gói"`. */
     fun hasRequestedApp(key: String): Boolean = key in requestedApps()
@@ -165,7 +167,7 @@ class MonitorPrefs(context: Context) {
         private const val KEY_PERMISSION_LOST_AT = "permission_lost_at"
         private const val KEY_PERMISSION_INCIDENTS = "permission_incidents"
         private const val MAX_INCIDENTS = 50
-        private const val KEY_NEW_APPS_SINCE = "new_apps_since"
+        private const val KEY_KNOWN_APPS = "known_apps"
         private const val KEY_REQUESTED_APPS = "requested_apps"
 
         /** JSONObject/JSONArray lồng nhau thành Map/List thường cho [Rules.fromMap]. */
