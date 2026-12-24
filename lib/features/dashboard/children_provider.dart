@@ -5,10 +5,14 @@ import 'package:flutter/foundation.dart';
 import '../../data/models/child_profile.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/fake_child_repository.dart';
+import '../../data/repositories/firestore_child_repository.dart';
 import '../location/child_location_provider.dart';
+import '../reports/firestore_usage_report.dart';
+import '../reports/usage_report.dart';
 import '../settings/parent_notifications.dart';
 import '../settings/security_settings.dart';
 import 'child_usage_today.dart';
+import 'firestore_dashboard_usage.dart';
 
 /// Trạng thái danh sách con cho dashboard phụ huynh (FR-06, FR-10).
 ///
@@ -19,20 +23,36 @@ class ChildrenProvider extends ChangeNotifier {
     required this._repository,
     required String parentUid,
     Stream<Map<String, ChildUsageToday>>? usageUpdates,
+    FirestoreDashboardUsage? firestoreUsage,
+    FirestoreUsageReport? firestoreReport,
+    DateTime Function()? clock,
   }) {
     _isDemoParent =
         _repository is FakeChildRepository &&
         parentUid == FakeChildRepository.demoParentUid;
-    usesDemoUsage = usageUpdates == null && _isDemoParent;
+    _clock = clock ?? DateTime.now;
+    _firestoreUsage = usageUpdates != null
+        ? null
+        : firestoreUsage ??
+              (_repository is FirestoreChildRepository
+                  ? FirestoreDashboardUsage()
+                  : null);
+    _firestoreReport =
+        firestoreReport ??
+        (_repository is FirestoreChildRepository
+            ? FirestoreUsageReport()
+            : null);
+    usesDemoUsage =
+        usageUpdates == null && _firestoreUsage == null && _isDemoParent;
     notifications = ParentNotifications(isDemo: _isDemoParent);
     security = SecuritySettings(isDemo: _isDemoParent);
-    if (_repository is! FakeChildRepository) {
-      _offlineTimer = Timer.periodic(
-        const Duration(minutes: 1),
-        (_) => _checkOfflineChildren(),
-      );
+    if (_repository is! FakeChildRepository || _firestoreUsage != null) {
+      _offlineTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        _checkOfflineChildren();
+        if (_syncUsageWatches(_children)) notifyListeners();
+      });
     }
-    _usageByChildId = usesDemoUsage ? _demoUsageByChildId : const {};
+    _usageByChildId = usesDemoUsage ? _demoUsageByChildId : {};
     _subscription = _repository
         .watchChildren(parentUid)
         .listen(_onData, onError: _onError);
@@ -106,10 +126,25 @@ class ChildrenProvider extends ChangeNotifier {
   StreamSubscription<Map<String, ChildUsageToday>>? _usageSubscription;
   bool _isLoadingUsage = false;
   bool _hasUsageError = false;
+  late final DateTime Function() _clock;
+  late final FirestoreDashboardUsage? _firestoreUsage;
+  late final FirestoreUsageReport? _firestoreReport;
+  DateTime? _watchedDay;
+  final _dailySubscriptions = <String, StreamSubscription<ChildUsageToday?>>{};
+  final _loadingChildren = <String>{};
+  final _childrenWithUsageError = <String>{};
 
-  String? get usageStatusMessage {
-    if (_isLoadingUsage) return 'Đang tải dữ liệu sử dụng…';
-    if (_hasUsageError) {
+  Stream<UsageReport> Function()? reportLoaderFor(String childId) {
+    final source = _firestoreReport;
+    if (source == null) return null;
+    return () => source.watchReport(childId, through: _clock().toLocal());
+  }
+
+  String? usageStatusMessageFor(String childId) {
+    if (_isLoadingUsage || _loadingChildren.contains(childId)) {
+      return 'Đang tải dữ liệu sử dụng…';
+    }
+    if (_hasUsageError || _childrenWithUsageError.contains(childId)) {
       return 'Không tải được dữ liệu sử dụng. Chờ kết nối lại.';
     }
     return null;
@@ -172,8 +207,58 @@ class ChildrenProvider extends ChangeNotifier {
     }
   }
 
+  bool _syncUsageWatches(List<ChildProfile> children) {
+    final source = _firestoreUsage;
+    if (source == null) return false;
+
+    final now = _clock().toLocal();
+    final day = DateTime(now.year, now.month, now.day);
+    final newDay = _watchedDay != day;
+    _watchedDay = day;
+    final pairedIds = {
+      for (final child in children)
+        if (child.isPaired) child.id,
+    };
+    final removedIds = _dailySubscriptions.keys
+        .where((id) => newDay || !pairedIds.contains(id))
+        .toList();
+    for (final id in removedIds) {
+      _dailySubscriptions.remove(id)?.cancel();
+      _usageByChildId.remove(id);
+      _loadingChildren.remove(id);
+      _childrenWithUsageError.remove(id);
+    }
+
+    final addedIds = pairedIds.difference(_dailySubscriptions.keys.toSet());
+    for (final id in addedIds) {
+      _loadingChildren.add(id);
+      _dailySubscriptions[id] = source
+          .watchDay(id, day)
+          .listen(
+            (usage) {
+              _loadingChildren.remove(id);
+              _childrenWithUsageError.remove(id);
+              if (usage == null) {
+                _usageByChildId.remove(id);
+              } else {
+                _usageByChildId[id] = usage;
+              }
+              notifyListeners();
+            },
+            onError: (Object error) {
+              debugPrint('watchDay for dashboard failed: $error');
+              _loadingChildren.remove(id);
+              _childrenWithUsageError.add(id);
+              notifyListeners();
+            },
+          );
+    }
+    return removedIds.isNotEmpty || addedIds.isNotEmpty;
+  }
+
   void _onData(List<ChildProfile> children) {
     _children = children;
+    _syncUsageWatches(children);
     _checkOfflineChildren();
     _isLoading = false;
     _errorMessage = null;
@@ -207,6 +292,9 @@ class ChildrenProvider extends ChangeNotifier {
     _subscription.cancel();
     _usageSubscription?.cancel();
     _offlineTimer?.cancel();
+    for (final subscription in _dailySubscriptions.values) {
+      subscription.cancel();
+    }
     notifications.dispose();
     security.dispose();
     for (final location in _locationByChild.values) {
