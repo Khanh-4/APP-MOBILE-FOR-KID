@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidtime/features/dashboard/child_usage_today.dart';
@@ -78,4 +80,63 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'LiveUsageReportScreen handles loading, error, retry, and single-day data',
+    (tester) async {
+      final first = StreamController<UsageReport>();
+      final second = StreamController<UsageReport>();
+      addTearDown(first.close);
+      addTearDown(second.close);
+      var calls = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LiveUsageReportScreen(
+            childName: 'Bé Chi',
+            loadReport: () => (++calls == 1 ? first : second).stream,
+          ),
+        ),
+      );
+
+      expect(find.text('Đang tải dữ liệu thống kê…'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      first.addError(StateError('offline'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Không tải được dữ liệu thống kê'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Thử lại'));
+      await tester.pump();
+      expect(calls, 2);
+      expect(find.text('Đang tải dữ liệu thống kê…'), findsOneWidget);
+
+      second.add(
+        UsageReport(
+          through: DateTime(2026, 12, 24),
+          records: [
+            UsageDay(
+              date: DateTime(2026, 12, 24),
+              totalMinutes: 120,
+              apps: const [AppUsage(name: 'Clock', minutes: 10)],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dữ liệu mẫu'), findsNothing);
+      expect(find.text('120 phút'), findsOneWidget);
+      expect(find.text('Chưa có dữ liệu'), findsOneWidget);
+      expect(find.text('Chưa đủ dữ liệu để so sánh'), findsOneWidget);
+      expect(find.text('—'), findsNWidgets(6));
+
+      await tester.tap(find.text('Theo ứng dụng'));
+      await tester.pumpAndSettle();
+      expect(find.text('Clock'), findsOneWidget);
+      expect(find.text('10 phút'), findsOneWidget);
+    },
+  );
 }
