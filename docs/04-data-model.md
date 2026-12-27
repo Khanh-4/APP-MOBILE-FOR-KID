@@ -47,7 +47,7 @@ children/{childId}/events/{id}           # FR-13, FR-14, FR-16
         | "permission_lost" | "permission_restored"
   lat?, lng?, geofenceId?, createdAt, seen: bool
   # Chỉ permission_*: máy con mất / có lại quyền bắt buộc (service Kotlin tự ghi)
-  missing: ["usage", "overlay"]          # quyền bị thiếu trong lần đó
+  missing: ["usage"] | ["overlay"]       # quyền bị tắt; mỗi quyền một sự kiện riêng
   at                                     # lúc xảy ra theo giờ máy con; createdAt là lúc server nhận
 ```
 

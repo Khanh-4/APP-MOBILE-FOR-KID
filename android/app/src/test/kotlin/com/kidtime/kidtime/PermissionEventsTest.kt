@@ -38,6 +38,42 @@ class PermissionEventsTest {
         )
     }
 
+    /** usage vẫn tắt; overlay tắt, bật, tắt lại: phải ra hai lần mất overlay riêng. */
+    @Test
+    fun togglingASecondPermissionIsLoggedEveryTime() {
+        var log = emptyList<Map<String, Any?>>()
+        log = PermissionEvents.nextIncidents(log, 1L, listOf("usage"))
+        log = PermissionEvents.nextIncidents(log, 2L, listOf("usage", "overlay"))
+        log = PermissionEvents.nextIncidents(log, 3L, listOf("usage"))
+        log = PermissionEvents.nextIncidents(log, 4L, listOf("usage", "overlay"))
+        log = PermissionEvents.nextIncidents(log, 5L, emptyList())
+
+        val events = log.flatMap(PermissionEvents::eventsOf)
+        assertEquals(events.size, events.map { it.id }.toSet().size)
+        assertEquals(
+            listOf(1L, 2L, 4L),
+            events.filter { it.type == "permission_lost" }.map { it.at },
+        )
+        assertEquals(
+            listOf(5L, 3L, 5L),
+            events.filter { it.type == "permission_restored" }.map { it.at },
+        )
+    }
+
+    /** Hai quyền mất cùng lúc có cùng lostAt: sự kiện "có lại" không được trùng ID. */
+    @Test
+    fun permissionsLostTogetherHaveSeparateEvents() {
+        val lost = PermissionEvents.nextIncidents(emptyList(), 1L, listOf("usage", "overlay"))
+        val events = PermissionEvents.nextIncidents(lost, 2L, emptyList()).flatMap(PermissionEvents::eventsOf)
+        assertEquals(4, events.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun nothingChangesWhileTheSamePermissionIsMissing() {
+        val log = PermissionEvents.nextIncidents(emptyList(), 1L, listOf("usage"))
+        assertEquals(log, PermissionEvents.nextIncidents(log, 2L, listOf("usage")))
+    }
+
     @Test
     fun losingASecondPermissionIsANewEvent() {
         val one = PermissionEvents.eventsOf(incident()).single()

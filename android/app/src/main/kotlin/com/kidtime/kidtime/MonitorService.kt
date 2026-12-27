@@ -260,17 +260,14 @@ class MonitorService : Service() {
         if (missing == missingShown) return
         missingShown = missing
         val now = System.currentTimeMillis()
+        permissionEvents.record(now, missing)
         if (missing.isEmpty()) {
             prefs.permissionLostAt = 0L
-            prefs.recordPermissionRestored(now)
-            permissionEvents.changed()
             notificationManager().cancel(PERMISSION_NOTIFICATION_ID)
             lastUsageAt = 0L // tick sau đo lại và trả thông báo cố định về số phút
             return
         }
         if (prefs.permissionLostAt == 0L) prefs.permissionLostAt = now
-        prefs.recordPermissionLost(now, missing)
-        permissionEvents.changed()
         val names = missing.map {
             getString(if (it == "usage") R.string.permission_usage_name else R.string.permission_overlay_name)
         }
