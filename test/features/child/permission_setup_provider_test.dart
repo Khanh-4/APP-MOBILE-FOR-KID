@@ -8,12 +8,14 @@ PermissionStatus _status({
   bool overlay = false,
   bool notifications = false,
   bool battery = false,
+  bool? autostart,
 }) => PermissionStatus(
   usage: usage,
   overlay: overlay,
   notifications: notifications,
   batteryIgnored: battery,
   location: LocationPermission.none,
+  autostart: autostart,
 );
 
 void main() {
@@ -52,6 +54,31 @@ void main() {
 
     provider.continueToHome();
 
+    expect(provider.showSetup, isFalse);
+  });
+
+  test('autostart is a step only on devices that have it', () async {
+    final bridge = FakeNativeBridge(
+      permissions: _status(
+        usage: true,
+        overlay: true,
+        notifications: true,
+        battery: true,
+        autostart: false,
+      ),
+    );
+    final provider = PermissionSetupProvider(bridge: bridge);
+
+    await provider.refresh();
+    expect(provider.steps, contains(PermissionStep.autostart));
+    expect(provider.showSetup, isTrue);
+
+    await provider.grant(PermissionStep.autostart);
+    expect(bridge.openedSettings, [PermissionType.autostart]);
+
+    bridge.permissions = FakeNativeBridge.grantedAll;
+    await provider.refresh();
+    expect(provider.steps, isNot(contains(PermissionStep.autostart)));
     expect(provider.showSetup, isFalse);
   });
 

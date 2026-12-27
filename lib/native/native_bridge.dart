@@ -8,7 +8,7 @@ library;
 import 'package:flutter/foundation.dart';
 
 /// Trang cài đặt hệ thống mà người dùng phải tự bật quyền.
-enum PermissionType { usage, overlay, notifications, battery }
+enum PermissionType { usage, overlay, notifications, battery, autostart }
 
 /// Mức quyền vị trí: chưa cấp, chỉ khi mở app, hoặc luôn cho phép.
 enum LocationPermission { none, foreground, always }
@@ -35,6 +35,7 @@ class PermissionStatus {
     required this.notifications,
     required this.batteryIgnored,
     required this.location,
+    this.autostart,
   });
 
   /// Đọc map từ `getPermissionStatus`; khóa thiếu coi như chưa cấp.
@@ -49,6 +50,7 @@ class PermissionStatus {
         (l) => l.name == location,
         orElse: () => LocationPermission.none,
       ),
+      autostart: map['autostart'] as bool?,
     );
   }
 
@@ -58,6 +60,10 @@ class PermissionStatus {
   final bool batteryIgnored;
   final LocationPermission location;
 
+  /// Quyền "Tự khởi động" của Xiaomi: thiếu nó, service không tự chạy lại sau
+  /// khi khởi động máy hay cập nhật app. `null`: máy không có quyền này.
+  final bool? autostart;
+
   @override
   bool operator ==(Object other) =>
       other is PermissionStatus &&
@@ -65,11 +71,18 @@ class PermissionStatus {
       other.overlay == overlay &&
       other.notifications == notifications &&
       other.batteryIgnored == batteryIgnored &&
-      other.location == location;
+      other.location == location &&
+      other.autostart == autostart;
 
   @override
-  int get hashCode =>
-      Object.hash(usage, overlay, notifications, batteryIgnored, location);
+  int get hashCode => Object.hash(
+    usage,
+    overlay,
+    notifications,
+    batteryIgnored,
+    location,
+    autostart,
+  );
 }
 
 /// Số phút dùng hôm nay, tính từ nửa đêm giờ máy (FR-05).
