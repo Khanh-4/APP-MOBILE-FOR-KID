@@ -47,7 +47,7 @@ children/{childId}/events/{id}           # FR-13, FR-14, FR-16
   lat?, lng?, geofenceId?, createdAt, seen: bool
 ```
 
-Usage gộp theo ngày (một document/ngày) để dashboard và biểu đồ 7 ngày chỉ đọc tối đa 7 document → ít lượt đọc, nằm trong gói miễn phí.
+Usage gộp theo ngày (một document/ngày) để dashboard chỉ đọc 1 document `usage` mỗi con, còn thống kê (7 ngày này và 7 ngày trước) đọc tối đa 14 document → ít lượt đọc, nằm trong gói miễn phí.
 
 ## 2. Security Rules (phác thảo)
 
