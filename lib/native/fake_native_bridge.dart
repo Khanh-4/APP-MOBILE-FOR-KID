@@ -61,6 +61,7 @@ class FakeNativeBridge implements NativeBridge {
         notifications: true,
         batteryIgnored: permissions.batteryIgnored,
         location: permissions.location,
+        autostart: permissions.autostart,
       );
     }
     return permissions.notifications;

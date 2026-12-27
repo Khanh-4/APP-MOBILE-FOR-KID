@@ -13,8 +13,8 @@
 
 | Method | Tham số | Trả về | Mô tả |
 |---|---|---|---|
-| `getPermissionStatus` | — | `{usage, overlay, notifications, batteryIgnored: bool, location: "none"/"foreground"/"always"}` | FR-04 |
-| `openPermissionSettings` | `{type: "usage"/"overlay"/"notifications"/"battery"}` | `void` | Mở trang cài đặt tương ứng; `battery` hiện hộp thoại "cho phép chạy nền" |
+| `getPermissionStatus` | — | `{usage, overlay, notifications, batteryIgnored: bool, location: "none"/"foreground"/"always", autostart: bool?}` | FR-04. `autostart`: quyền "Tự khởi động" của Xiaomi, `null` nếu máy không có |
+| `openPermissionSettings` | `{type: "usage"/"overlay"/"notifications"/"battery"/"autostart"}` | `void` | Mở trang cài đặt tương ứng; `battery` hiện hộp thoại "cho phép chạy nền" |
 | `requestNotificationPermission` | — | `bool` | Android 13+: hộp thoại xin `POST_NOTIFICATIONS`; `false` nếu bị từ chối (khi đó mở `openPermissionSettings` loại `notifications`) |
 | `getInstalledApps` | — | `[{packageName, appName, iconBase64, isSystem}]` | FR-07, FR-12 |
 | `getUsageToday` | — | `{totalMin, apps: {pkg: min}}` | FR-05 |

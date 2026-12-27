@@ -14,7 +14,8 @@ class PermissionSetupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PermissionSetupProvider>();
-    final total = PermissionStep.values.length;
+    final steps = provider.steps;
+    final total = steps.length;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -44,7 +45,7 @@ class PermissionSetupScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            for (final step in PermissionStep.values) ...[
+            for (final step in steps) ...[
               _StepCard(
                 step: step,
                 granted: provider.isGranted(step),
@@ -227,6 +228,12 @@ class _StepInfo {
       'Chạy nền',
       'Để máy không tự tắt KidTime khi tiết kiệm pin.',
       'Cho phép',
+    ),
+    PermissionStep.autostart => const _StepInfo(
+      Icons.restart_alt,
+      'Tự khởi động',
+      'Để KidTime tự chạy lại sau khi tắt mở máy. Tìm KidTime trong danh sách rồi bật.',
+      'Mở Cài đặt',
     ),
   };
 }

@@ -15,18 +15,26 @@ enum PermissionStep {
   notifications(required: false),
 
   /// Tránh hệ thống dừng service (NFR-03), nhất là máy Xiaomi/Oppo/Vivo.
-  battery(required: false);
+  battery(required: false),
+
+  /// Chỉ máy Xiaomi: cho service tự chạy lại sau khi khởi động máy (NFR-03).
+  autostart(required: false);
 
   const PermissionStep({required this.required});
 
   /// Bắt buộc mới được vào trang chính; không bắt buộc thì có thể bỏ qua.
   final bool required;
 
+  /// Máy này có quyền đó không; không có thì không hiện bước này.
+  bool isAvailable(PermissionStatus status) =>
+      this != PermissionStep.autostart || status.autostart != null;
+
   bool isGranted(PermissionStatus status) => switch (this) {
     PermissionStep.usage => status.usage,
     PermissionStep.overlay => status.overlay,
     PermissionStep.notifications => status.notifications,
     PermissionStep.battery => status.batteryIgnored,
+    PermissionStep.autostart => status.autostart ?? false,
   };
 }
 
@@ -50,15 +58,25 @@ class PermissionSetupProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  /// Các bước có trên máy này, theo thứ tự hiện trên màn hình.
+  List<PermissionStep> get steps {
+    final status = _status;
+    if (status == null) return const [];
+    return [
+      for (final step in PermissionStep.values)
+        if (step.isAvailable(status)) step,
+    ];
+  }
+
   bool isGranted(PermissionStep step) =>
       _status != null && step.isGranted(_status!);
 
   bool get requiredGranted =>
       PermissionStep.values.where((s) => s.required).every(isGranted);
 
-  bool get allGranted => PermissionStep.values.every(isGranted);
+  bool get allGranted => _status != null && steps.every(isGranted);
 
-  int get grantedCount => PermissionStep.values.where(isGranted).length;
+  int get grantedCount => steps.where(isGranted).length;
 
   /// Hiện màn cấp quyền khi thiếu quyền bắt buộc, hoặc khi còn thiếu quyền
   /// khuyến nghị mà con chưa bấm "Tiếp tục" trong lần mở app này.
@@ -114,6 +132,7 @@ class PermissionSetupProvider extends ChangeNotifier {
     PermissionStep.overlay => PermissionType.overlay,
     PermissionStep.notifications => PermissionType.notifications,
     PermissionStep.battery => PermissionType.battery,
+    PermissionStep.autostart => PermissionType.autostart,
   };
 
   void _notify() {

@@ -109,6 +109,12 @@ void main() {
     );
   });
 
+  test('getPermissionStatus reads autostart when the device has it', () async {
+    mockHandler((_) async => {'autostart': false});
+
+    expect((await bridge.getPermissionStatus()).autostart, isFalse);
+  });
+
   test('openPermissionSettings sends the type name', () async {
     mockHandler((_) async => null);
 

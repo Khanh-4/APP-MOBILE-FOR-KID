@@ -1,7 +1,9 @@
 package com.kidtime.kidtime
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +12,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -122,7 +126,7 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    private fun permissionStatus(): Map<String, Any> {
+    private fun permissionStatus(): Map<String, Any?> {
         val power = getSystemService(Context.POWER_SERVICE) as PowerManager
         val notifications = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         return mapOf(
@@ -131,7 +135,29 @@ class MainActivity : FlutterActivity() {
             "notifications" to notifications.areNotificationsEnabled(),
             "batteryIgnored" to power.isIgnoringBatteryOptimizations(packageName),
             "location" to locationLevel(),
+            "autostart" to xiaomiAutostart(),
         )
+    }
+
+    /**
+     * Quyền "Tự khởi động" của Xiaomi, mặc định tắt: khi tắt, hệ thống không gửi
+     * BOOT_COMPLETED và MY_PACKAGE_REPLACED tới [BootReceiver]. Android không có
+     * API công khai để đọc nó nên phải gọi AppOps theo số hiệu riêng của Xiaomi.
+     * Trả về null khi không phải máy Xiaomi hoặc không đọc được.
+     */
+    private fun xiaomiAutostart(): Boolean? {
+        if (!Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) return null
+        return runCatching {
+            val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+            val check = AppOpsManager::class.java.getMethod(
+                "checkOpNoThrow",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                String::class.java,
+            )
+            check.invoke(appOps, XIAOMI_OP_AUTOSTART, Process.myUid(), packageName) ==
+                AppOpsManager.MODE_ALLOWED
+        }.onFailure { Log.w(TAG, "Không đọc được quyền Tự khởi động", it) }.getOrNull()
     }
 
     private fun locationLevel(): String {
@@ -165,10 +191,19 @@ class MainActivity : FlutterActivity() {
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri),
                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
             )
+            "autostart" -> listOf(
+                Intent().setComponent(
+                    ComponentName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.autostart.AutoStartManagementActivity",
+                    ),
+                ),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+            )
             else -> {
                 result.error(
                     "BAD_ARGS",
-                    "type phải là usage/overlay/notifications/battery, nhận: $type",
+                    "type phải là usage/overlay/notifications/battery/autostart, nhận: $type",
                     null,
                 )
                 return
@@ -224,5 +259,9 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CONTROL_CHANNEL = "kidtime/control"
         const val REQUEST_NOTIFICATIONS = 2001
+        const val TAG = "KidTimeMain"
+
+        /** Số hiệu AppOps của "Tự khởi động" trên MIUI/HyperOS. */
+        const val XIAOMI_OP_AUTOSTART = 10008
     }
 }

@@ -66,17 +66,18 @@ class _ChildGateState extends State<ChildGate> with WidgetsBindingObserver {
         ),
       );
     }
+    // Đủ quyền bắt buộc là bật giám sát và nhận luật ngay (FR-04, FR-09), kể cả
+    // khi còn hiện màn cấp quyền: nếu chờ bấm "Tiếp tục" thì con chỉ cần không
+    // bấm là máy không bị giới hạn. null trong test không dựng ChildSync.
+    final sync = context.read<ChildSync?>();
+    if (provider.requiredGranted && sync != null && !sync.isStarted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => sync.start());
+    }
     if (provider.showSetup) {
       return Theme(
         data: AppTheme.child(),
         child: const PermissionSetupScreen(),
       );
-    }
-    // Đủ quyền: bật giám sát và nhận luật (FR-04, FR-09). start() chỉ chạy
-    // lần đầu; null trong test không dựng ChildSync.
-    final sync = context.read<ChildSync?>();
-    if (sync != null && !sync.isStarted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => sync.start());
     }
     return const ChildHomeScreen();
   }
