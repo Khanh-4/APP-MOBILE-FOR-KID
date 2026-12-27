@@ -44,7 +44,11 @@ children/{childId}/geofences/{id}        # FR-13
   name, lat, lng, radiusM
 children/{childId}/events/{id}           # FR-13, FR-14, FR-16
   type: "sos" | "geofence_enter" | "geofence_exit" | "offline"
+        | "permission_lost" | "permission_restored"
   lat?, lng?, geofenceId?, createdAt, seen: bool
+  # Chỉ permission_*: máy con mất / có lại quyền bắt buộc (service Kotlin tự ghi)
+  missing: ["usage", "overlay"]          # quyền bị thiếu trong lần đó
+  at                                     # lúc xảy ra theo giờ máy con; createdAt là lúc server nhận
 ```
 
 Usage gộp theo ngày (một document/ngày) để dashboard chỉ đọc 1 document `usage` mỗi con, còn thống kê (7 ngày này và 7 ngày trước) đọc tối đa 14 document → ít lượt đọc, nằm trong gói miễn phí.

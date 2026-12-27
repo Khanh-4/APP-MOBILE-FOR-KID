@@ -90,6 +90,23 @@ class MonitorPrefs(context: Context) {
         prefs.edit().putString(KEY_PERMISSION_INCIDENTS, arr.toString()).apply()
     }
 
+    /** Xoá các lần mất quyền đã báo xong cho phụ huynh ([PermissionEvents]), nhận ra theo `lostAt`. */
+    fun removePermissionIncidents(lostAt: Set<Long>) {
+        if (lostAt.isEmpty()) return
+        val arr = readIncidents()
+        val kept = JSONArray()
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            if (item.optLong("lostAt") !in lostAt) kept.put(item)
+        }
+        prefs.edit().putString(KEY_PERMISSION_INCIDENTS, kept.toString()).apply()
+    }
+
+    /** ID các sự kiện đã gửi của những lần mất quyền còn trong nhật ký. */
+    var sentPermissionEvents: Set<String>
+        get() = prefs.getStringSet(KEY_SENT_PERMISSION_EVENTS, null)?.toSet().orEmpty()
+        set(value) = prefs.edit().putStringSet(KEY_SENT_PERMISSION_EVENTS, value).apply()
+
     private fun readIncidents(): JSONArray =
         prefs.getString(KEY_PERMISSION_INCIDENTS, null)
             ?.let { runCatching { JSONArray(it) }.getOrNull() }
@@ -173,6 +190,7 @@ class MonitorPrefs(context: Context) {
         private const val KEY_RULES = "rules_json"
         private const val KEY_PERMISSION_LOST_AT = "permission_lost_at"
         private const val KEY_PERMISSION_INCIDENTS = "permission_incidents"
+        private const val KEY_SENT_PERMISSION_EVENTS = "sent_permission_events"
         private const val MAX_INCIDENTS = 50
         private const val KEY_KNOWN_APPS = "known_apps"
         private const val KEY_REQUESTED_APPS = "requested_apps"
