@@ -41,6 +41,7 @@ class MonitorService : Service() {
     private lateinit var cloud: FirestoreSync
     private lateinit var cloudRules: FirestoreRules
     private lateinit var newApps: NewApps
+    private lateinit var permissionEvents: PermissionEvents
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Chỉ đọc/ghi trên luồng [thread] (tick), trừ [overlay] chạy trên main.
@@ -129,6 +130,7 @@ class MonitorService : Service() {
         newApps.rememberInstalled()
         thread = HandlerThread("kidtime-monitor").also { it.start() }
         handler = Handler(thread.looper)
+        permissionEvents = PermissionEvents(applicationContext, prefs) { handler.post(it) }
         createChannels()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -211,6 +213,9 @@ class MonitorService : Service() {
         }
         val hasUsage = usageReader.hasPermission()
         checkPermissions(hasUsage = hasUsage, hasOverlay = Settings.canDrawOverlays(this))
+        // Trước lệnh return bên dưới: mất Usage Access chính là lúc cần báo nhất.
+        runCatching { permissionEvents.push(System.currentTimeMillis(), prefs.childId) }
+            .onFailure { Log.w(TAG, "Không báo được sự kiện mất quyền", it) }
         // Thiếu Usage Access thì không biết app nào đang mở: không làm gì được nữa.
         // Thiếu overlay thì vẫn chạy tiếp để cảnh báo, chỉ không vẽ được màn khoá.
         if (!hasUsage) return
@@ -244,7 +249,7 @@ class MonitorService : Service() {
      * Con có thể tắt quyền trong Cài đặt; Android không cho app chặn việc đó.
      * Khi thiếu quyền bắt buộc: hiện thông báo cố định ưu tiên cao (bấm vào mở
      * KidTime, nơi `ChildGate` bắt cấp lại quyền) và lưu thời điểm mất quyền
-     * vào [MonitorPrefs.permissionLostAt] để sau này báo cho phụ huynh.
+     * vào [MonitorPrefs.permissionLostAt]; [PermissionEvents] báo cho phụ huynh.
      */
     private fun checkPermissions(hasUsage: Boolean, hasOverlay: Boolean) {
         // Khoá ổn định ("usage", "overlay") cho nhật ký; tên tiếng Việt cho thông báo.
@@ -255,15 +260,14 @@ class MonitorService : Service() {
         if (missing == missingShown) return
         missingShown = missing
         val now = System.currentTimeMillis()
+        permissionEvents.record(now, missing)
         if (missing.isEmpty()) {
             prefs.permissionLostAt = 0L
-            prefs.recordPermissionRestored(now)
             notificationManager().cancel(PERMISSION_NOTIFICATION_ID)
             lastUsageAt = 0L // tick sau đo lại và trả thông báo cố định về số phút
             return
         }
         if (prefs.permissionLostAt == 0L) prefs.permissionLostAt = now
-        prefs.recordPermissionLost(now, missing)
         val names = missing.map {
             getString(if (it == "usage") R.string.permission_usage_name else R.string.permission_overlay_name)
         }

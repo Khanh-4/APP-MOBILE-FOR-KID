@@ -52,48 +52,27 @@ class MonitorPrefs(context: Context) {
         set(value) = prefs.edit().putLong(KEY_PERMISSION_LOST_AT, value).apply()
 
     /**
-     * Nhật ký các lần mất quyền CHƯA báo cho phụ huynh, cũ trước mới sau:
-     * `{lostAt, restoredAt (0 = vẫn đang thiếu), missing: ["usage", "overlay"]}`.
+     * Nhật ký các lần mất quyền CHƯA báo cho phụ huynh, cũ trước mới sau, mỗi
+     * quyền một mục: `{lostAt, restoredAt (0 = vẫn đang thiếu), missing: ["usage"]}`.
      *
      * Không xoá khi con bật lại quyền: tắt rồi bật lại nhanh vẫn để lại dấu
-     * vết. Chỉ đồng bộ Firestore mới được xoá, sau khi đã gửi lên thành công.
+     * vết. Chỉ [PermissionEvents] được xoá, sau khi đã gửi lên thành công.
      * Giữ tối đa [MAX_INCIDENTS] lần gần nhất để prefs không phình mãi.
+     * Chỉ ghi từ luồng tick.
      */
-    val permissionIncidents: List<Map<String, Any?>>
-        get() = readIncidents().let { arr -> (0 until arr.length()).map { toMap(arr.getJSONObject(it)) } }
-
-    /**
-     * Bắt đầu lần mất quyền mới, hoặc thêm quyền thiếu vào lần đang mở (lấy
-     * hợp: thiếu cả hai rồi bật lại một thì vẫn ghi là đã từng thiếu cả hai).
-     */
-    fun recordPermissionLost(at: Long, missing: List<String>) {
-        val arr = readIncidents()
-        val last = arr.optJSONObject(arr.length() - 1)
-        if (last != null && last.optLong("restoredAt") == 0L) {
-            val before = last.optJSONArray("missing")
-                ?.let { old -> (0 until old.length()).map { old.getString(it) } }
-                .orEmpty()
-            last.put("missing", JSONArray((before + missing).distinct()))
-        } else {
-            arr.put(JSONObject().put("lostAt", at).put("restoredAt", 0L).put("missing", JSONArray(missing)))
-        }
-        while (arr.length() > MAX_INCIDENTS) arr.remove(0)
-        prefs.edit().putString(KEY_PERMISSION_INCIDENTS, arr.toString()).apply()
-    }
-
-    /** Đóng lần mất quyền đang mở (con đã bật lại quyền). */
-    fun recordPermissionRestored(at: Long) {
-        val arr = readIncidents()
-        val last = arr.optJSONObject(arr.length() - 1) ?: return
-        if (last.optLong("restoredAt") != 0L) return
-        last.put("restoredAt", at)
-        prefs.edit().putString(KEY_PERMISSION_INCIDENTS, arr.toString()).apply()
-    }
-
-    private fun readIncidents(): JSONArray =
-        prefs.getString(KEY_PERMISSION_INCIDENTS, null)
+    var permissionIncidents: List<Map<String, Any?>>
+        get() = prefs.getString(KEY_PERMISSION_INCIDENTS, null)
             ?.let { runCatching { JSONArray(it) }.getOrNull() }
-            ?: JSONArray()
+            ?.let { arr -> (0 until arr.length()).map { toMap(arr.getJSONObject(it)) } }
+            .orEmpty()
+        set(value) = prefs.edit()
+            .putString(KEY_PERMISSION_INCIDENTS, JSONArray(value.takeLast(MAX_INCIDENTS)).toString())
+            .apply()
+
+    /** ID các sự kiện đã gửi của những lần mất quyền còn trong nhật ký. */
+    var sentPermissionEvents: Set<String>
+        get() = prefs.getStringSet(KEY_SENT_PERMISSION_EVENTS, null)?.toSet().orEmpty()
+        set(value) = prefs.edit().putStringSet(KEY_SENT_PERMISSION_EVENTS, value).apply()
 
     /**
      * Tên gói các app đã có trên máy lúc service chạy lần đầu (FR-12, [NewApps]);
@@ -173,6 +152,7 @@ class MonitorPrefs(context: Context) {
         private const val KEY_RULES = "rules_json"
         private const val KEY_PERMISSION_LOST_AT = "permission_lost_at"
         private const val KEY_PERMISSION_INCIDENTS = "permission_incidents"
+        private const val KEY_SENT_PERMISSION_EVENTS = "sent_permission_events"
         private const val MAX_INCIDENTS = 50
         private const val KEY_KNOWN_APPS = "known_apps"
         private const val KEY_REQUESTED_APPS = "requested_apps"
