@@ -24,17 +24,18 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | Phần | Trạng thái |
 |---|---|
 | Chọn vai trò máy (phụ huynh / con), máy nhớ vai trò cho lần mở sau | Đã làm (đổi lại bằng nút "Đổi vai trò") |
-| Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore; chưa có thời gian dùng thật |
+| Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore. Mỗi con có số phút đã dùng hôm nay, thời gian còn lại, top 5 app, pin và lần online cuối, cập nhật realtime (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
 | Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Đã làm: tên con, giới hạn hôm nay, giờ được duyệt thêm, giới hạn từng app và Tạm dừng lấy từ Firestore; số phút lấy từ máy, cập nhật mỗi 30 giây và khi phụ huynh đổi luật (đã thử trên hai emulator). SOS vẫn là bản demo |
 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm |
 | Thêm hồ sơ con (tên, năm sinh, avatar), liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
 | Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con nghe luật realtime kể cả khi app đã đóng (đã thử trên hai emulator) |
 | Đọc thời gian dùng app thật (UsageStats) trên máy con | Đã làm, xem ở màn debug "[Debug] Xem số phút thật" |
-| Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm. Service tự ghi số phút hôm nay, pin và lần online cuối lên Firestore mỗi 2 phút, kể cả khi app đã đóng (có unit test, chưa thử trên hai máy thật); dashboard phụ huynh chưa đọc số liệu này |
+| Service chạy nền đo thời gian, tự bật lại khi khởi động máy | Đã làm. Service tự ghi số phút hôm nay, pin và lần online cuối lên Firestore mỗi 2 phút, kể cả khi app đã đóng (có unit test, chưa thử trên hai máy thật) |
 | Cấp quyền từng bước trên máy con (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền) | Đã làm, kiểm tra lại mỗi lần mở app |
 | Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con. Luật, Tạm dừng và giờ được duyệt thêm đến từ Firestore ngay trong service chạy nền, kể cả khi app máy con đã bị vuốt tắt (ADR-005) |
 | App mới cài trên máy con bị khoá tới khi phụ huynh duyệt | Đã làm: service tự gửi yêu cầu lên phụ huynh ngay lúc cài app; phụ huynh Đồng ý thì máy con mở khoá (đã thử trên hai emulator). Chỉ tính app không phải app hệ thống, cài sau lần đầu bật giám sát. Bị từ chối thì con bấm "Xin bố mẹ lại" trên màn khoá (chỉ gửi được khi yêu cầu trước đã có trả lời) |
-| Thống kê ngày/tuần, bản đồ vị trí và vùng an toàn, SOS, hộp thông báo, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
+| Thống kê 7 ngày, theo ứng dụng, so sánh với tuần trước | Đã làm, đọc số liệu 14 ngày gần nhất từ Firestore (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
+| Bản đồ vị trí và vùng an toàn, SOS, hộp thông báo, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 
