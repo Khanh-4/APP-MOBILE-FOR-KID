@@ -1,5 +1,6 @@
 package com.kidtime.kidtime
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,9 +17,11 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import java.time.LocalDateTime
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground service chạy nền trên máy con (FR-05, FR-09, ADR-005; người phụ trách: Khánh).
@@ -78,6 +81,34 @@ class MonitorService : Service() {
         }
     }
 
+    /**
+     * Báo thức [CloudSync.HEARTBEAT_MS]: màn hình tắt thì [tick] bỏ qua việc đồng bộ,
+     * và CPU ngủ sâu thì `postDelayed` cũng đứng, nên phụ huynh sẽ tưởng máy con
+     * mất kết nối. Chạy trên luồng tick. Hệ thống giữ CPU thức tới khi `finish()`.
+     */
+    private val heartbeatReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            scheduleHeartbeat()
+            val pending = goAsync()
+            val finished = AtomicBoolean(false)
+            val finish = { if (finished.compareAndSet(false, true)) pending.finish() }
+            // Mất mạng thì Task không xong: không giữ máy thức chờ nó.
+            handler.postDelayed({ finish() }, HEARTBEAT_TIMEOUT_MS)
+            runCatching {
+                cloud.heartbeat(
+                    System.currentTimeMillis(),
+                    prefs.childId,
+                    isMonitoring = usageReader::hasPermission,
+                    onDone = finish,
+                )
+            }
+                .onFailure {
+                    Log.w(TAG, "Heartbeat lỗi", it)
+                    finish()
+                }
+        }
+    }
+
     private val tickRunnable = object : Runnable {
         override fun run() {
             tick()
@@ -110,6 +141,16 @@ class MonitorService : Service() {
         } else {
             registerReceiver(packageReceiver, filter)
         }
+        val heartbeatFilter = IntentFilter(ACTION_HEARTBEAT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(heartbeatReceiver, heartbeatFilter, null, handler, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            // Trước Android 13 receiver động luôn export; app khác gửi action này thì
+            // cùng lắm máy con báo online thêm, và CloudSync đã chặn ghi dồn dập.
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(heartbeatReceiver, heartbeatFilter, null, handler)
+        }
+        scheduleHeartbeat()
         rulesDirty = true
         isRunning = true
     }
@@ -132,6 +173,8 @@ class MonitorService : Service() {
     override fun onDestroy() {
         isRunning = false
         unregisterReceiver(packageReceiver)
+        unregisterReceiver(heartbeatReceiver)
+        alarmManager().cancel(heartbeatIntent())
         handler.removeCallbacksAndMessages(null)
         thread.quitSafely()
         // Tắt giám sát thì không được để màn khoá kẹt lại trên máy.
@@ -153,7 +196,19 @@ class MonitorService : Service() {
         val childId = prefs.childId
         if (childId != cloudRules.listeningTo) mainHandler.post { cloudRules.ensure(childId) }
         // Màn hình tắt thì không ai dùng app: bỏ qua cho đỡ tốn pin.
-        if (!powerManager.isInteractive) return
+        if (!powerManager.isInteractive) {
+            // Xiaomi có thể hoãn báo thức heartbeat tới vài ngày khi KidTime chưa được
+            // bỏ tối ưu pin; lúc máy thức vì việc khác thì tranh thủ báo online.
+            runCatching {
+                cloud.heartbeat(
+                    System.currentTimeMillis(),
+                    prefs.childId,
+                    isMonitoring = usageReader::hasPermission,
+                    minGap = CloudSync.HEARTBEAT_MS,
+                )
+            }.onFailure { Log.w(TAG, "Heartbeat lỗi", it) }
+            return
+        }
         val hasUsage = usageReader.hasPermission()
         checkPermissions(hasUsage = hasUsage, hasOverlay = Settings.canDrawOverlays(this))
         // Thiếu Usage Access thì không biết app nào đang mở: không làm gì được nữa.
@@ -314,6 +369,24 @@ class MonitorService : Service() {
         notificationManager().notify(NOTIFICATION_ID, buildNotification(text))
     }
 
+    /** Không dùng báo thức chính xác: trễ vài phút không sao, và khỏi xin thêm quyền. */
+    private fun scheduleHeartbeat() {
+        alarmManager().setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + CloudSync.HEARTBEAT_MS,
+            heartbeatIntent(),
+        )
+    }
+
+    private fun heartbeatIntent(): PendingIntent = PendingIntent.getBroadcast(
+        this,
+        0,
+        Intent(ACTION_HEARTBEAT).setPackage(packageName),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun alarmManager() = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         this,
         0,
@@ -361,6 +434,11 @@ class MonitorService : Service() {
         private const val ALERT_CHANNEL_ID = "kidtime_alerts"
         private const val WARNING_NOTIFICATION_ID = 1002
         private const val PERMISSION_NOTIFICATION_ID = 1003
+
+        private const val ACTION_HEARTBEAT = "com.kidtime.kidtime.HEARTBEAT"
+
+        /** Dưới 10 giây, hạn mà hệ thống cho một broadcast xử lý xong. */
+        private const val HEARTBEAT_TIMEOUT_MS = 8_000L
 
         /** 1 giây: màn khoá hiện ≤ 2 giây sau khi mở app bị chặn (NFR-02). */
         private const val TICK_MS = 1_000L

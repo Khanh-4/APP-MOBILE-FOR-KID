@@ -15,7 +15,7 @@ pairCodes/{code}                         # mã QR liên kết, sống 10 phút
 children/{childId}
   parentUid, name, birthYear, avatar
   deviceUid                              # uid ẩn danh của máy con
-  deviceName, batteryLevel, lastSeen     # máy con cập nhật mỗi phút
+  deviceName, batteryLevel, lastSeen     # máy con cập nhật mỗi 2 phút; màn hình tắt thì khoảng 10 phút
   paused: bool                           # FR-10
 
 children/{childId}/rules/current         # FR-07, FR-08

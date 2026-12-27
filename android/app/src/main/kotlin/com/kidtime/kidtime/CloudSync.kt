@@ -21,6 +21,24 @@ object CloudSync {
         lastSyncAt == 0L || day != lastSyncedDay || now - lastSyncAt >= INTERVAL_MS
 
     /**
+     * Khi màn hình tắt, service không đo gì nhưng vẫn báo "còn online" mỗi 10 phút.
+     * Phụ huynh nhận cảnh báo mất kết nối khi `lastSeen` cũ hơn 30 phút (FR-16);
+     * Android được phép giao báo thức trễ thêm [HEARTBEAT_WINDOW_MS], nên phải để dư.
+     */
+    const val HEARTBEAT_MS = 10 * 60_000L
+
+    /** Báo thức không chính xác có thể trễ tới 75% khoảng hẹn. */
+    const val HEARTBEAT_WINDOW_MS = HEARTBEAT_MS * 3 / 4
+
+    /**
+     * Có gửi heartbeat không, khi lần ghi gần nhất là [lastSeenAt]. Báo thức dùng
+     * [minGap] = [INTERVAL_MS]: vừa ghi xong thì thôi, khỏi tốn lượt ghi. Vòng lặp
+     * mỗi giây của service dùng [HEARTBEAT_MS].
+     */
+    fun shouldHeartbeat(now: Long, lastSeenAt: Long, minGap: Long = INTERVAL_MS): Boolean =
+        lastSeenAt == 0L || now - lastSeenAt >= minGap
+
+    /**
      * Document `children/{childId}/usage/{yyyy-MM-dd}`, chưa có `updatedAt`
      * (do [FirestoreSync] gắn giờ server). App chưa dùng phút nào thì bỏ, để
      * document nhỏ và biểu đồ không đầy app 0 phút.

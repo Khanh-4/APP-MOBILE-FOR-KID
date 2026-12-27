@@ -27,6 +27,27 @@ class CloudSyncTest {
     }
 
     @Test
+    fun heartbeatIsSkippedRightAfterAnotherWrite() {
+        assertTrue(CloudSync.shouldHeartbeat(t0, lastSeenAt = 0L))
+        assertFalse(CloudSync.shouldHeartbeat(t0 + CloudSync.INTERVAL_MS - 1, t0))
+        assertTrue(CloudSync.shouldHeartbeat(t0 + CloudSync.INTERVAL_MS, t0))
+    }
+
+    @Test
+    fun tickHeartbeatWaitsForTheLongerGap() {
+        val gap = CloudSync.HEARTBEAT_MS
+        assertFalse(CloudSync.shouldHeartbeat(t0 + gap - 1, t0, gap))
+        assertTrue(CloudSync.shouldHeartbeat(t0 + gap, t0, gap))
+    }
+
+    /** Dashboard báo mất kết nối khi quá 30 phút: báo thức trễ hết mức vẫn chưa bị báo nhầm. */
+    @Test
+    fun aLateHeartbeatDoesNotLookOffline() {
+        val worstGap = CloudSync.INTERVAL_MS + CloudSync.HEARTBEAT_MS + CloudSync.HEARTBEAT_WINDOW_MS
+        assertTrue(worstGap < 30 * 60_000L)
+    }
+
+    @Test
     fun usageDocMatchesTheDataModel() {
         val doc = CloudSync.usageDoc(
             totalMin = 72,
