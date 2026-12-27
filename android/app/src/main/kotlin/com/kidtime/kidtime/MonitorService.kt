@@ -94,7 +94,14 @@ class MonitorService : Service() {
             val finish = { if (finished.compareAndSet(false, true)) pending.finish() }
             // Mất mạng thì Task không xong: không giữ máy thức chờ nó.
             handler.postDelayed({ finish() }, HEARTBEAT_TIMEOUT_MS)
-            runCatching { cloud.heartbeat(System.currentTimeMillis(), prefs.childId, onDone = finish) }
+            runCatching {
+                cloud.heartbeat(
+                    System.currentTimeMillis(),
+                    prefs.childId,
+                    isMonitoring = usageReader::hasPermission,
+                    onDone = finish,
+                )
+            }
                 .onFailure {
                     Log.w(TAG, "Heartbeat lỗi", it)
                     finish()
@@ -193,7 +200,12 @@ class MonitorService : Service() {
             // Xiaomi có thể hoãn báo thức heartbeat tới vài ngày khi KidTime chưa được
             // bỏ tối ưu pin; lúc máy thức vì việc khác thì tranh thủ báo online.
             runCatching {
-                cloud.heartbeat(System.currentTimeMillis(), prefs.childId, CloudSync.HEARTBEAT_MS)
+                cloud.heartbeat(
+                    System.currentTimeMillis(),
+                    prefs.childId,
+                    isMonitoring = usageReader::hasPermission,
+                    minGap = CloudSync.HEARTBEAT_MS,
+                )
             }.onFailure { Log.w(TAG, "Heartbeat lỗi", it) }
             return
         }

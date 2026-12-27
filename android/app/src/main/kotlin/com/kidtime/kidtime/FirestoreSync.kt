@@ -49,14 +49,19 @@ class FirestoreSync(private val context: Context) {
      * Chỉ báo máy còn online và mức pin, dùng khi màn hình tắt. Không đụng tới
      * [lastSyncAt], để con mở máy là số phút được ghi ngay. [onDone] luôn được
      * gọi đúng một lần khi ghi xong; mất mạng thì chỉ gọi khi có mạng lại.
+     * [isMonitoring] chỉ được hỏi khi đã tới lúc ghi: không còn giám sát được thì
+     * không báo online, để phụ huynh vẫn thấy máy con mất kết nối.
      */
     fun heartbeat(
         now: Long,
         childId: String?,
+        isMonitoring: () -> Boolean,
         minGap: Long = CloudSync.INTERVAL_MS,
         onDone: () -> Unit = {},
     ) {
-        if (childId == null || !CloudSync.shouldHeartbeat(now, lastSeenAt, minGap) || !canWrite()) {
+        if (childId == null || !CloudSync.shouldHeartbeat(now, lastSeenAt, minGap) ||
+            !isMonitoring() || !canWrite()
+        ) {
             onDone()
             return
         }
