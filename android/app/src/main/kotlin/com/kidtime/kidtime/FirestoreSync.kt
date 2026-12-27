@@ -3,6 +3,7 @@ package com.kidtime.kidtime
 import android.content.Context
 import android.os.BatteryManager
 import android.util.Log
+import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -22,16 +23,14 @@ import com.google.firebase.firestore.FirebaseFirestore
 class FirestoreSync(private val context: Context) {
 
     private var lastSyncAt = 0L
+    private var lastSeenAt = 0L
     private var lastSyncedDay: String? = null
     private val labels = HashMap<String, String>()
 
     fun maybePush(now: Long, day: String, childId: String?, totalMin: Int, appMin: Map<String, Int>) {
         if (childId == null) return
         if (!CloudSync.shouldSync(now, lastSyncAt, day, lastSyncedDay)) return
-        // Không có Firebase (chưa cấu hình) hoặc chưa đăng nhập (chưa liên kết máy):
-        // không ghi được, thử lại ở lượt sau.
-        if (FirebaseApp.getApps(context).isEmpty()) return
-        if (FirebaseAuth.getInstance().currentUser == null) return
+        if (!canWrite()) return
         lastSyncAt = now
         lastSyncedDay = day
 
@@ -43,12 +42,42 @@ class FirestoreSync(private val context: Context) {
         child.collection("usage").document(day).set(usage)
             .addOnFailureListener { Log.w(TAG, "Không ghi được usage/$day", it) }
 
-        // Rules chỉ cho máy con đổi đúng các trường này của hồ sơ con.
-        val heartbeat = buildMap<String, Any> {
+        writeLastSeen(now, childId)
+    }
+
+    /**
+     * Chỉ báo máy còn online và mức pin, dùng khi màn hình tắt. Không đụng tới
+     * [lastSyncAt], để con mở máy là số phút được ghi ngay. [onDone] luôn được
+     * gọi đúng một lần khi ghi xong; mất mạng thì chỉ gọi khi có mạng lại.
+     */
+    fun heartbeat(
+        now: Long,
+        childId: String?,
+        minGap: Long = CloudSync.INTERVAL_MS,
+        onDone: () -> Unit = {},
+    ) {
+        if (childId == null || !CloudSync.shouldHeartbeat(now, lastSeenAt, minGap) || !canWrite()) {
+            onDone()
+            return
+        }
+        writeLastSeen(now, childId).addOnCompleteListener { onDone() }
+    }
+
+    /**
+     * Không có Firebase (chưa cấu hình) hoặc chưa đăng nhập (chưa liên kết máy)
+     * thì không ghi được, thử lại ở lượt sau.
+     */
+    private fun canWrite(): Boolean =
+        FirebaseApp.getApps(context).isNotEmpty() && FirebaseAuth.getInstance().currentUser != null
+
+    /** Rules chỉ cho máy con đổi đúng các trường này của hồ sơ con. */
+    private fun writeLastSeen(now: Long, childId: String): Task<Void> {
+        lastSeenAt = now
+        val fields = buildMap<String, Any> {
             batteryLevel()?.let { put("batteryLevel", it) }
             put("lastSeen", FieldValue.serverTimestamp())
         }
-        child.update(heartbeat)
+        return FirebaseFirestore.getInstance().collection("children").document(childId).update(fields)
             .addOnFailureListener { Log.w(TAG, "Không ghi được lastSeen", it) }
     }
 
