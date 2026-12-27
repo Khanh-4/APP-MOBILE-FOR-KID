@@ -1,13 +1,17 @@
 import 'dart:async';
 
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidtime/core/routes.dart';
 import 'package:kidtime/data/models/child_profile.dart';
 import 'package:kidtime/data/repositories/fake_child_repository.dart';
+import 'package:kidtime/data/repositories/request_repository.dart';
 import 'package:kidtime/features/dashboard/child_usage_today.dart';
 import 'package:kidtime/features/dashboard/children_provider.dart';
 import 'package:kidtime/features/dashboard/dashboard_screen.dart';
+import 'package:kidtime/features/reports/firestore_usage_report.dart';
+import 'package:kidtime/features/requests/requests_provider.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -205,5 +209,101 @@ void main() {
     await pumpDashboard(tester, []);
 
     expect(find.textContaining('Chưa có con nào'), findsOneWidget);
+  });
+
+  testWidgets('opens live Firestore usage report without demo label', (
+    tester,
+  ) async {
+    final db = FakeFirebaseFirestore();
+    await db
+        .collection('children')
+        .doc('a')
+        .collection('usage')
+        .doc('2026-12-24')
+        .set({
+          'totalMin': 75,
+          'apps': {
+            'com.clock': {'name': 'Clock', 'min': 12},
+          },
+        });
+    final repo = FakeChildRepository(
+      seed: const [
+        ChildProfile(
+          id: 'a',
+          parentUid: 'p1',
+          name: 'Bé An',
+          birthYear: 2016,
+          deviceUid: 'd1',
+          deviceName: 'Android',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => ChildrenProvider(
+          repository: repo,
+          parentUid: 'p1',
+          firestoreReport: FirestoreUsageReport(firestore: db),
+          clock: () => DateTime(2026, 12, 24, 13),
+        ),
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Xem thống kê'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Thống kê'), findsOneWidget);
+    expect(find.text('Dữ liệu mẫu'), findsNothing);
+    expect(find.text('75 phút'), findsOneWidget);
+    expect(find.text('Chưa đủ dữ liệu để so sánh'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(6));
+
+    await tester.tap(find.text('Theo ứng dụng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clock'), findsOneWidget);
+    expect(find.text('12 phút'), findsOneWidget);
+  });
+
+  testWidgets('AppBar keeps distinct icons and full title on narrow screens', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final childRepo = FakeChildRepository(seed: const []);
+    final reqRepo = FakeRequestRepository(seed: const []);
+    final childrenProvider = ChildrenProvider(
+      repository: childRepo,
+      parentUid: 'p1',
+    );
+    final requestsProvider = RequestsProvider(
+      children: childRepo,
+      requests: reqRepo,
+      parentUid: 'p1',
+    );
+    addTearDown(childrenProvider.dispose);
+    addTearDown(requestsProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: childrenProvider),
+          ChangeNotifierProvider.value(value: requestsProvider),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Các con của bạn'), findsOneWidget);
+    expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.logout), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_none), findsNothing);
   });
 }

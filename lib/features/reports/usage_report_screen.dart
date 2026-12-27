@@ -1,26 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../dashboard/child_usage_today.dart';
 import 'usage_report.dart';
+import 'usage_report_provider.dart';
+
+/// Live wrapper that reads a child's 14-day report stream via Provider (FR-15).
+class LiveUsageReportScreen extends StatelessWidget {
+  const LiveUsageReportScreen({
+    super.key,
+    required this.childName,
+    required this.loadReport,
+  });
+
+  final String childName;
+  final Stream<UsageReport> Function() loadReport;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => UsageReportProvider(loadReport: loadReport),
+      child: Consumer<UsageReportProvider>(
+        builder: (_, state, _) => UsageReportScreen(
+          childName: childName,
+          report: state.report,
+          isLoading: state.isLoading,
+          errorMessage: state.errorMessage,
+          onRetry: state.retry,
+        ),
+      ),
+    );
+  }
+}
 
 class UsageReportScreen extends StatelessWidget {
   const UsageReportScreen({
     super.key,
     required this.childName,
-    required this.report,
+    this.report,
     this.isDemo = false,
+    this.isLoading = false,
+    this.errorMessage,
+    this.onRetry,
   });
 
   final String childName;
-  final UsageReport report;
+  final UsageReport? report;
   final bool isDemo;
+  final bool isLoading;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final current = report.current;
-    final apps = current.apps;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -33,33 +67,80 @@ class UsageReportScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
+        body: _buildBody(),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    final loaded = report;
+    final error = errorMessage;
+    if (loaded == null && isLoading) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _ReportTab(
-              key: const PageStorageKey('usage-by-day'),
-              childName: childName,
-              report: report,
-              isDemo: isDemo,
-              content: _DailyChart(week: current),
-            ),
-            _ReportTab(
-              key: const PageStorageKey('usage-by-app'),
-              childName: childName,
-              report: report,
-              isDemo: isDemo,
-              content: apps.isEmpty
-                  ? AppCard(
-                      child: Text(
-                        current.hasData
-                            ? 'Chưa dùng ứng dụng nào trong 7 ngày này.'
-                            : 'Chưa có dữ liệu ứng dụng trong 7 ngày này.',
-                      ),
-                    )
-                  : _AppChart(apps: apps, maxMinutes: apps.first.minutes),
-            ),
+            CircularProgressIndicator(),
+            SizedBox(height: 12),
+            Text('Đang tải dữ liệu thống kê…'),
           ],
         ),
-      ),
+      );
+    }
+    if (loaded == null && error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error, textAlign: TextAlign.center),
+              if (onRetry != null) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Thử lại'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    final activeReport =
+        loaded ?? UsageReport(through: DateTime.now(), records: const []);
+    final current = activeReport.current;
+    final apps = current.apps;
+    return TabBarView(
+      children: [
+        _ReportTab(
+          key: const PageStorageKey('usage-by-day'),
+          childName: childName,
+          report: activeReport,
+          isDemo: isDemo,
+          errorMessage: error,
+          onRetry: onRetry,
+          content: _DailyChart(week: current),
+        ),
+        _ReportTab(
+          key: const PageStorageKey('usage-by-app'),
+          childName: childName,
+          report: activeReport,
+          isDemo: isDemo,
+          errorMessage: error,
+          onRetry: onRetry,
+          content: apps.isEmpty
+              ? AppCard(
+                  child: Text(
+                    current.hasData
+                        ? 'Chưa dùng ứng dụng nào trong 7 ngày này.'
+                        : 'Chưa có dữ liệu ứng dụng trong 7 ngày này.',
+                  ),
+                )
+              : _AppChart(apps: apps, maxMinutes: apps.first.minutes),
+        ),
+      ],
     );
   }
 }
@@ -70,12 +151,16 @@ class _ReportTab extends StatelessWidget {
     required this.childName,
     required this.report,
     required this.isDemo,
+    this.errorMessage,
+    this.onRetry,
     required this.content,
   });
 
   final String childName;
   final UsageReport report;
   final bool isDemo;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
   final Widget content;
 
   @override
@@ -89,6 +174,18 @@ class _ReportTab extends StatelessWidget {
       children: [
         Text(childName, style: theme.headlineMedium),
         if (isDemo) Text('Dữ liệu mẫu', style: theme.bodySmall),
+        if (errorMessage case final message?) ...[
+          const SizedBox(height: 12),
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(child: Text(message)),
+                if (onRetry != null)
+                  TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         AppCard(
           child: Column(

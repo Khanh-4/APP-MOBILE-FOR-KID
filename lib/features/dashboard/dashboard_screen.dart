@@ -34,7 +34,7 @@ class DashboardScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           toolbarHeight: 76,
-          titleSpacing: 20,
+          titleSpacing: 16,
           actions: [
             ListenableBuilder(
               listenable: state.notifications,
@@ -45,7 +45,7 @@ class DashboardScreen extends StatelessWidget {
                   icon: Badge.count(
                     count: unread,
                     isLabelVisible: unread > 0,
-                    child: const Icon(Icons.notifications_none),
+                    child: const Icon(Icons.inbox_outlined),
                   ),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -74,7 +74,7 @@ class DashboardScreen extends StatelessWidget {
               icon: const Icon(Icons.logout),
               onPressed: () => context.read<AuthStateProvider>().signOut(),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
           ],
           title: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,11 +83,14 @@ class DashboardScreen extends StatelessWidget {
                 'Xin chào',
                 style: TextStyle(fontSize: 14, color: AppColors.textMuted),
               ),
-              Text(
-                'Các con của bạn',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Các con của bạn',
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -137,7 +140,7 @@ class DashboardScreen extends StatelessWidget {
         return _ChildCard(
           child: child,
           usageToday: state.usageTodayFor(child.id),
-          usageStatusMessage: state.usageStatusMessage,
+          usageStatusMessage: state.usageStatusMessageFor(child.id),
           usesDemoUsage: state.usesDemoUsage,
           sosAlert: state.sosFor(child.id),
         );
@@ -272,6 +275,20 @@ class _ChildCard extends StatelessWidget {
   }
 
   void _openReport(BuildContext context) {
+    final reportLoader = context.read<ChildrenProvider>().reportLoaderFor(
+      child.id,
+    );
+    if (reportLoader != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveUsageReportScreen(
+            childName: child.name,
+            loadReport: reportLoader,
+          ),
+        ),
+      );
+      return;
+    }
     final today = DateTime.now();
     final usage = usageToday;
     final report = usesDemoUsage && usage != null
