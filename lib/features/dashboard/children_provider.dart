@@ -208,6 +208,8 @@ class ChildrenProvider extends ChangeNotifier {
     if (_repository is FakeChildRepository) return;
     final now = _clock();
     for (final child in _children) {
+      // Bản lưu trên máy có lastSeen cũ: đợi server, kẻo báo nhầm khi mở app.
+      if (child.fromCache) continue;
       final lastSeen = child.lastSeen;
       if (child.isPaired && lastSeen != null) {
         notifications.recordOffline(

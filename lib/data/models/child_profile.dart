@@ -16,6 +16,7 @@ class ChildProfile {
     this.batteryLevel,
     this.lastSeen,
     this.paused = false,
+    this.fromCache = false,
   });
 
   final String id;
@@ -37,6 +38,10 @@ class ChildProfile {
   /// FR-10: phụ huynh bấm "Tạm dừng" để khóa máy con ngay.
   final bool paused;
 
+  /// true: đọc từ bản lưu trên máy, server chưa xác nhận (vừa mở app hoặc đang
+  /// mất mạng), nên [lastSeen] có thể đã cũ. Không lưu lên Firestore.
+  final bool fromCache;
+
   bool get isPaired => deviceUid != null || deviceName != null;
 
   ChildProfile copyWith({
@@ -48,6 +53,7 @@ class ChildProfile {
     int? batteryLevel,
     DateTime? lastSeen,
     bool? paused,
+    bool? fromCache,
   }) {
     return ChildProfile(
       id: id,
@@ -60,6 +66,7 @@ class ChildProfile {
       batteryLevel: batteryLevel ?? this.batteryLevel,
       lastSeen: lastSeen ?? this.lastSeen,
       paused: paused ?? this.paused,
+      fromCache: fromCache ?? this.fromCache,
     );
   }
 
@@ -75,7 +82,8 @@ class ChildProfile {
       other.deviceName == deviceName &&
       other.batteryLevel == batteryLevel &&
       other.lastSeen == lastSeen &&
-      other.paused == paused;
+      other.paused == paused &&
+      other.fromCache == fromCache;
 
   @override
   int get hashCode => Object.hash(
@@ -89,5 +97,6 @@ class ChildProfile {
     batteryLevel,
     lastSeen,
     paused,
+    fromCache,
   );
 }
