@@ -15,6 +15,25 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockChildRepository extends Mock implements ChildRepository {}
 
+/// Refuses the events of a child the server has not saved yet, as the
+/// security rules do.
+class _DenyUnsavedChild extends FirestoreParentNotifications {
+  _DenyUnsavedChild(super.firestore);
+
+  bool saved = false;
+
+  @override
+  Stream<List<ParentNotice>> watchChild(String childId, String childName) =>
+      saved
+      ? super.watchChild(childId, childName)
+      : Stream.error(
+          FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'permission-denied',
+          ),
+        );
+}
+
 void main() {
   const child = ChildProfile(
     id: 'a',
@@ -141,6 +160,48 @@ void main() {
       await pumpEventQueue();
       expect((await restored.get()).data()?['seen'], isTrue);
       expect(inbox.unreadCount, 0);
+    },
+  );
+
+  test(
+    'a child added while the app is open sends events once paired',
+    () async {
+      final db = FakeFirebaseFirestore();
+      final source = _DenyUnsavedChild(db);
+      final repo = _MockChildRepository();
+      final updates = StreamController<List<ChildProfile>>();
+      when(() => repo.watchChildren('p1')).thenAnswer((_) => updates.stream);
+      final provider = ChildrenProvider(
+        repository: repo,
+        parentUid: 'p1',
+        firestoreNotifications: source,
+      );
+      addTearDown(() async {
+        provider.dispose();
+        await updates.close();
+      });
+
+      const added = ChildProfile(
+        id: 'new',
+        parentUid: 'p1',
+        name: 'Bé Mới',
+        birthYear: 2016,
+      );
+      updates.add([added]);
+      await pumpEventQueue();
+      source.saved = true;
+      updates.add([added.copyWith(deviceUid: 'd1')]);
+      await pumpEventQueue();
+      await db.doc('children/new/events/lost').set({
+        'type': 'permission_lost',
+        'missing': ['usage'],
+        'createdAt': Timestamp.fromDate(DateTime(2026, 12, 28, 10)),
+        'seen': false,
+      });
+      await pumpEventQueue();
+
+      expect(provider.notifications.syncError, isNull);
+      expect(provider.notifications.unreadCount, 1);
     },
   );
 

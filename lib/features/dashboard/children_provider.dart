@@ -223,13 +223,16 @@ class ChildrenProvider extends ChangeNotifier {
   void _syncEventWatches(List<ChildProfile> children) {
     final source = _firestoreNotifications;
     if (source == null) return;
-    final currentIds = children.map((child) => child.id).toSet();
+    // Firestore lists a new child before the server has saved it; listening
+    // that early is denied and the stream never recovers.
+    final paired = children.where((child) => child.isPaired).toList();
+    final pairedIds = {for (final child in paired) child.id};
     for (final id in _eventSubscriptions.keys.toList()) {
-      if (currentIds.contains(id)) continue;
+      if (pairedIds.contains(id)) continue;
       unawaited(_eventSubscriptions.remove(id)?.cancel());
       notifications.removeChildEvents(id);
     }
-    for (final child in children) {
+    for (final child in paired) {
       _eventSubscriptions.putIfAbsent(
         child.id,
         () => source
