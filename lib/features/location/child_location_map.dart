@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'child_location_provider.dart';
@@ -15,6 +18,7 @@ class ChildLocationMap extends StatelessWidget {
     required this.selectedCenter,
     required this.onCenterSelected,
     this.isSos = false,
+    this.liveTiles = false,
   });
 
   final ChildPosition center;
@@ -23,53 +27,167 @@ class ChildLocationMap extends StatelessWidget {
   final ChildPosition? selectedCenter;
   final ValueChanged<ChildPosition>? onCenterSelected;
   final bool isSos;
+  final bool liveTiles;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          final projection = _MapProjection(size, center);
-          final marker = projection.project(position);
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => onCenterSelected?.call(
-              projection.unproject(details.localPosition),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CustomPaint(
-                  painter: _MapPainter(
-                    projection: projection,
-                    zones: zones,
-                    selection: selectedCenter,
+      child: liveTiles
+          ? _LiveChildMap(
+              position: position,
+              zones: zones,
+              selectedCenter: selectedCenter,
+              onCenterSelected: onCenterSelected,
+              isSos: isSos,
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final size = constraints.biggest;
+                final projection = _MapProjection(size, center);
+                final marker = projection.project(position);
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) => onCenterSelected?.call(
+                    projection.unproject(details.localPosition),
                   ),
-                ),
-                Positioned(
-                  left: marker.dx - 16,
-                  top: marker.dy - 16,
-                  child: IgnorePointer(child: _ChildMarker(isSos: isSos)),
-                ),
-                const Positioned(
-                  top: 12,
-                  left: 12,
-                  child: _MapTag('Sơ đồ mô phỏng'),
-                ),
-                Positioned(
-                  bottom: 12,
-                  right: 12,
-                  child: _MapTag('100 m', width: 100 * projection.scale),
-                ),
-              ],
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CustomPaint(
+                        painter: _MapPainter(
+                          projection: projection,
+                          zones: zones,
+                          selection: selectedCenter,
+                        ),
+                      ),
+                      Positioned(
+                        left: marker.dx - 16,
+                        top: marker.dy - 16,
+                        child: IgnorePointer(child: _ChildMarker(isSos: isSos)),
+                      ),
+                      const Positioned(
+                        top: 12,
+                        left: 12,
+                        child: _MapTag('Sơ đồ mô phỏng'),
+                      ),
+                      Positioned(
+                        bottom: 12,
+                        right: 12,
+                        child: _MapTag('100 m', width: 100 * projection.scale),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
+}
+
+class _LiveChildMap extends StatefulWidget {
+  const _LiveChildMap({
+    required this.position,
+    required this.zones,
+    required this.selectedCenter,
+    required this.onCenterSelected,
+    required this.isSos,
+  });
+
+  final ChildPosition position;
+  final List<SafeZone> zones;
+  final ChildPosition? selectedCenter;
+  final ValueChanged<ChildPosition>? onCenterSelected;
+  final bool isSos;
+
+  @override
+  State<_LiveChildMap> createState() => _LiveChildMapState();
+}
+
+class _LiveChildMapState extends State<_LiveChildMap> {
+  final _map = MapController();
+
+  static LatLng _point(ChildPosition position) =>
+      LatLng(position.latitude, position.longitude);
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      FlutterMap(
+        mapController: _map,
+        options: MapOptions(
+          initialCenter: _point(widget.position),
+          initialZoom: 16,
+          maxZoom: 19,
+          onTap: widget.onCenterSelected == null
+              ? null
+              : (_, point) => widget.onCenterSelected?.call(
+                  ChildPosition(point.latitude, point.longitude),
+                ),
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: const String.fromEnvironment(
+              'KIDTIME_MAP_TILE_URL',
+              defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            ),
+            userAgentPackageName: 'com.kidtime.kidtime',
+            maxNativeZoom: 19,
+          ),
+          CircleLayer(
+            circles: [
+              for (final zone in widget.zones)
+                CircleMarker(
+                  point: _point(zone.center),
+                  radius: zone.radiusMeters.toDouble(),
+                  useRadiusInMeter: true,
+                  color: AppColors.success.withValues(alpha: 0.2),
+                  borderColor: AppColors.success,
+                  borderStrokeWidth: 2,
+                ),
+            ],
+          ),
+          MarkerLayer(
+            markers: [
+              Marker(
+                point: _point(widget.position),
+                width: 32,
+                height: 32,
+                child: IgnorePointer(child: _ChildMarker(isSos: widget.isSos)),
+              ),
+              if (widget.selectedCenter case final selected?)
+                Marker(
+                  point: _point(selected),
+                  child: const IgnorePointer(
+                    child: Icon(Icons.add_location, color: AppColors.primary),
+                  ),
+                ),
+            ],
+          ),
+          SimpleAttributionWidget(
+            source: const Text('OpenStreetMap contributors'),
+            onTap: () =>
+                launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+          ),
+        ],
+      ),
+      Positioned(
+        top: 8,
+        right: 8,
+        child: IconButton.filledTonal(
+          tooltip: 'Về vị trí của con',
+          onPressed: () => _map.move(_point(widget.position), _map.camera.zoom),
+          icon: const Icon(Icons.my_location),
+        ),
+      ),
+    ],
+  );
 }
 
 class _ChildMarker extends StatelessWidget {
@@ -185,7 +303,7 @@ class _MapPainter extends CustomPainter {
       ink..color = const Color(0xFFD5E7CF),
     );
 
-    final water = Path()
+    final water = ui.Path()
       ..moveTo(point(.96, 0).dx, 0)
       ..quadraticBezierTo(
         point(.68, .17).dx,

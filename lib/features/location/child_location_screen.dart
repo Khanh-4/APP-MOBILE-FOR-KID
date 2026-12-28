@@ -23,6 +23,7 @@ class ChildLocationScreen extends StatefulWidget {
 
 class _ChildLocationScreenState extends State<ChildLocationScreen> {
   ChildPosition? _selectedCenter;
+  bool _savingZone = false;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +39,8 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
         children: [
           Text(widget.childName, style: theme.headlineMedium),
           if (state.isDemo) Text('Vị trí mẫu', style: theme.bodySmall),
+          if (state.hasError)
+            const Text('Không tải được một số dữ liệu vị trí.'),
           const SizedBox(height: 16),
           if (widget.sosAlert case final alert?) ...[
             SosAlertCard(childName: widget.childName, alert: alert),
@@ -54,6 +57,7 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
                   selectedCenter: null,
                   onCenterSelected: null,
                   isSos: true,
+                  liveTiles: state.usesFirestore,
                 ),
               ),
             ],
@@ -69,14 +73,23 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
                 position: position,
                 zones: state.zones,
                 selectedCenter: _selectedCenter,
+                liveTiles: state.usesFirestore,
                 onCenterSelected: (center) =>
                     setState(() => _selectedCenter = center),
               ),
             ),
             const SizedBox(height: 8),
+            if (state.lastFix case final fix?) ...[
+              Text('Vị trí gần nhất: ${fix.position.coordinates}'),
+              Text(
+                'Cập nhật lúc ${TimeOfDay.fromDateTime(fix.at.toLocal()).format(context)}',
+                style: theme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(
               _selectedCenter == null
-                  ? 'Chạm vào sơ đồ để chọn tâm vùng an toàn.'
+                  ? 'Chạm vào bản đồ để chọn tâm vùng an toàn.'
                   : 'Đã chọn tâm vùng an toàn.',
               style: theme.bodySmall,
             ),
@@ -96,9 +109,11 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
               const SizedBox(height: 8),
             ],
             FilledButton.icon(
-              onPressed: () => _addZone(state, _selectedCenter ?? position),
+              onPressed: _savingZone
+                  ? null
+                  : () => _addZone(state, _selectedCenter ?? position),
               icon: const Icon(Icons.add),
-              label: const Text('Thêm vùng an toàn'),
+              label: Text(_savingZone ? 'Đang lưu vùng…' : 'Thêm vùng an toàn'),
             ),
             const SizedBox(height: 20),
             Text('Lịch sử vào / ra vùng', style: theme.titleLarge),
@@ -125,8 +140,21 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
       builder: (_) => _SafeZoneDialog(center: center),
     );
     if (!mounted || zone == null) return;
-    state.addZone(zone);
-    setState(() => _selectedCenter = null);
+    setState(() => _savingZone = true);
+    try {
+      await state.addZone(zone);
+      if (mounted) setState(() => _selectedCenter = null);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không lưu được vùng an toàn. Thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingZone = false);
+    }
   }
 
   void _moveDemo(ChildLocationProvider state) {

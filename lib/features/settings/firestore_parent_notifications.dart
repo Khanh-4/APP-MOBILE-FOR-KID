@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../location/child_location_provider.dart';
+import '../location/firestore_child_location.dart';
 import 'parent_notifications.dart';
 
 class FirestoreParentNotifications {
@@ -45,6 +46,10 @@ class FirestoreParentNotifications {
     final permissionLabel = permissions.isEmpty
         ? 'quyền KidTime cần'
         : permissions.join(' và ');
+    final name = data['geofenceName'];
+    final zone = name is String && name.trim().isNotEmpty
+        ? name.trim()
+        : 'an toàn';
     final (type, message) = switch (data['type']) {
       'permission_lost' => (
         ParentNoticeType.permissionLost,
@@ -57,11 +62,11 @@ class FirestoreParentNotifications {
       'sos' => (ParentNoticeType.sos, '$childName đã gửi SOS.'),
       'geofence_enter' => (
         ParentNoticeType.zoneEntered,
-        '$childName đã vào vùng an toàn.',
+        '$childName đã vào vùng $zone.',
       ),
       'geofence_exit' => (
         ParentNoticeType.zoneExited,
-        '$childName đã rời vùng an toàn.',
+        '$childName đã rời vùng $zone.',
       ),
       'offline' => (
         ParentNoticeType.offline,
@@ -71,7 +76,9 @@ class FirestoreParentNotifications {
     };
     if (type == null) return null;
     final sentAt = createdAt.toDate();
-    final position = type == ParentNoticeType.sos ? _readPosition(data) : null;
+    final position = type == ParentNoticeType.sos
+        ? FirestoreChildLocation.readPosition(data)
+        : null;
     final sos = type == ParentNoticeType.sos
         ? SosAlert(sentAt: sentAt, position: position)
         : null;
@@ -86,20 +93,15 @@ class FirestoreParentNotifications {
       createdAt: sentAt,
       isRead: data['seen'] == true,
       sosAlert: sos,
+      zoneEvent: switch (type) {
+        ParentNoticeType.zoneEntered ||
+        ParentNoticeType.zoneExited => SafeZoneEvent(
+          zoneName: zone,
+          entered: type == ParentNoticeType.zoneEntered,
+          at: sentAt,
+        ),
+        _ => null,
+      },
     );
-  }
-
-  ChildPosition? _readPosition(Map<String, dynamic> data) {
-    final lat = data['lat'];
-    final lng = data['lng'];
-    if (lat is num &&
-        lng is num &&
-        lat >= -90 &&
-        lat <= 90 &&
-        lng >= -180 &&
-        lng <= 180) {
-      return ChildPosition(lat.toDouble(), lng.toDouble());
-    }
-    return null;
   }
 }
