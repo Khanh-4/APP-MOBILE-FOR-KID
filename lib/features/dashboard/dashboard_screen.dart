@@ -106,7 +106,12 @@ class DashboardScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            Expanded(child: _buildBody(state)),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: state.notifications,
+                builder: (context, _) => _buildBody(state),
+              ),
+            ),
           ],
         ),
         // FR-03 (Hợp): thêm hồ sơ con rồi liên kết máy bằng QR.

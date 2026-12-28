@@ -12,6 +12,9 @@ class ChildPosition {
   final double latitude;
   final double longitude;
 
+  String get coordinates =>
+      '${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)}';
+
   double get _longitudeScale =>
       _metersPerDegree * math.cos(latitude * math.pi / 180);
 

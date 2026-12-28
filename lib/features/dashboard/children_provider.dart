@@ -109,7 +109,9 @@ class ChildrenProvider extends ChangeNotifier {
           onZoneEvents: (events) => _recordZoneEvents(childId, events),
         ),
       );
-  SosAlert? sosFor(String childId) => _locationByChild[childId]?.latestSos;
+  SosAlert? sosFor(String childId) =>
+      notifications.latestUnreadSos(childId) ??
+      _locationByChild[childId]?.latestSos;
 
   SosAlert? sendDemoSos() {
     if (!_isDemoParent) return null;
