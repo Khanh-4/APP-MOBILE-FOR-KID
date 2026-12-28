@@ -44,7 +44,7 @@
 | NFR-02 | Hiệu năng | Màn hình khóa hiện ≤ 2 giây sau khi con mở app bị chặn | Thử trên máy thật |
 | NFR-03 | Tin cậy | Service nền chạy liên tục ≥ 8 giờ không bị hệ điều hành dừng (sau khi đã tắt tối ưu pin) | Để máy qua đêm, kiểm tra `lastSeen` |
 | NFR-04 | Offline | Mất mạng: máy con vẫn áp luật đã cache và lưu usage cục bộ, đồng bộ lại khi có mạng | Bật chế độ máy bay |
-| NFR-05 | Pin | Service nền tiêu thụ ≤ 5% pin/ngày | `adb shell dumpsys batterystats` (màn hình Pin của Xiaomi báo 100% suốt đêm dù máy đã xả pin, nên không dùng được) |
+| NFR-05 | Pin | Service nền tiêu thụ ≤ 5% pin/ngày | `adb shell dumpsys batterystats` (không dựa vào % pin: máy Xiaomi đo thử vẫn báo 100% sau 8 giờ chạy bằng pin) |
 | NFR-06 | Bảo mật | Security Rules: PH chỉ đọc/ghi dữ liệu con mình; máy con chỉ ghi usage/requests/location của chính nó, không sửa luật | Firebase Emulator / Rules Playground |
 | NFR-07 | Bảo mật | Không có API key, `google-services.json`, mật khẩu trong repo | Kiểm tra trước mỗi PR |
 | NFR-08 | Quyền riêng tư | Chỉ thu thập dữ liệu cần thiết; giải thích lý do từng quyền; máy con luôn hiện thông báo "Đang được phụ huynh quản lý" | `07-permissions.md` |
