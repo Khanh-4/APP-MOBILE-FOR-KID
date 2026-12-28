@@ -75,7 +75,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
               const Text(
-                'Sau bước này, bạn sẽ quét mã QR trên máy của con để liên kết.',
+                'Sau bước này, app sẽ hiện mã QR. '
+                'Dùng máy của con quét mã để liên kết.',
                 style: TextStyle(fontSize: 15, color: AppColors.textMuted),
               ),
               const SizedBox(height: 24),
