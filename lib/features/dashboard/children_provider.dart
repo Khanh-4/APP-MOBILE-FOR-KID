@@ -9,6 +9,7 @@ import '../../data/repositories/firestore_child_repository.dart';
 import '../location/child_location_provider.dart';
 import '../reports/firestore_usage_report.dart';
 import '../reports/usage_report.dart';
+import '../settings/firestore_parent_notifications.dart';
 import '../settings/parent_notifications.dart';
 import '../settings/security_settings.dart';
 import 'child_usage_today.dart';
@@ -25,6 +26,7 @@ class ChildrenProvider extends ChangeNotifier {
     Stream<Map<String, ChildUsageToday>>? usageUpdates,
     FirestoreDashboardUsage? firestoreUsage,
     FirestoreUsageReport? firestoreReport,
+    FirestoreParentNotifications? firestoreNotifications,
     DateTime Function()? clock,
   }) {
     _isDemoParent =
@@ -44,7 +46,15 @@ class ChildrenProvider extends ChangeNotifier {
             : null);
     usesDemoUsage =
         usageUpdates == null && _firestoreUsage == null && _isDemoParent;
-    notifications = ParentNotifications(isDemo: _isDemoParent);
+    _firestoreNotifications =
+        firestoreNotifications ??
+        (_repository is FirestoreChildRepository
+            ? FirestoreParentNotifications()
+            : null);
+    notifications = ParentNotifications(
+      isDemo: _isDemoParent,
+      markSeen: _firestoreNotifications?.markSeen,
+    );
     security = SecuritySettings(isDemo: _isDemoParent);
     if (_repository is! FakeChildRepository || _firestoreUsage != null) {
       _offlineTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -84,6 +94,9 @@ class ChildrenProvider extends ChangeNotifier {
   late final bool usesDemoUsage;
   late final bool _isDemoParent;
   late final ParentNotifications notifications;
+  late final FirestoreParentNotifications? _firestoreNotifications;
+  final _eventSubscriptions =
+      <String, StreamSubscription<List<ParentNotice>>>{};
   late final SecuritySettings security;
   Timer? _offlineTimer;
   final _locationByChild = <String, ChildLocationProvider>{};
@@ -193,7 +206,7 @@ class ChildrenProvider extends ChangeNotifier {
 
   void _checkOfflineChildren() {
     if (_repository is FakeChildRepository) return;
-    final now = DateTime.now();
+    final now = _clock();
     for (final child in _children) {
       final lastSeen = child.lastSeen;
       if (child.isPaired && lastSeen != null) {
@@ -204,6 +217,34 @@ class ChildrenProvider extends ChangeNotifier {
           now: now,
         );
       }
+    }
+  }
+
+  void _syncEventWatches(List<ChildProfile> children) {
+    final source = _firestoreNotifications;
+    if (source == null) return;
+    // Firestore lists a new child before the server has saved it; listening
+    // that early is denied and the stream never recovers.
+    final paired = children.where((child) => child.isPaired).toList();
+    final pairedIds = {for (final child in paired) child.id};
+    for (final id in _eventSubscriptions.keys.toList()) {
+      if (pairedIds.contains(id)) continue;
+      unawaited(_eventSubscriptions.remove(id)?.cancel());
+      notifications.removeChildEvents(id);
+    }
+    for (final child in paired) {
+      _eventSubscriptions.putIfAbsent(
+        child.id,
+        () => source
+            .watchChild(child.id, child.name)
+            .listen(
+              (events) => notifications.updateChildEvents(child.id, events),
+              onError: (Object error) {
+                debugPrint('Could not watch child events: $error');
+                notifications.reportChildEventsError(child.id);
+              },
+            ),
+      );
     }
   }
 
@@ -258,6 +299,7 @@ class ChildrenProvider extends ChangeNotifier {
 
   void _onData(List<ChildProfile> children) {
     _children = children;
+    _syncEventWatches(children);
     _syncUsageWatches(children);
     _checkOfflineChildren();
     _isLoading = false;
@@ -294,6 +336,9 @@ class ChildrenProvider extends ChangeNotifier {
     _offlineTimer?.cancel();
     for (final subscription in _dailySubscriptions.values) {
       subscription.cancel();
+    }
+    for (final subscription in _eventSubscriptions.values) {
+      unawaited(subscription.cancel());
     }
     notifications.dispose();
     security.dispose();

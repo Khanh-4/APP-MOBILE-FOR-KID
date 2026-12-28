@@ -35,7 +35,8 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con. Luật, Tạm dừng và giờ được duyệt thêm đến từ Firestore ngay trong service chạy nền, kể cả khi app máy con đã bị vuốt tắt (ADR-005) |
 | App mới cài trên máy con bị khoá tới khi phụ huynh duyệt | Đã làm: service tự gửi yêu cầu lên phụ huynh ngay lúc cài app; phụ huynh Đồng ý thì máy con mở khoá (đã thử trên hai emulator). Chỉ tính app không phải app hệ thống, cài sau lần đầu bật giám sát. Bị từ chối thì con bấm "Xin bố mẹ lại" trên màn khoá (chỉ gửi được khi yêu cầu trước đã có trả lời) |
 | Thống kê 7 ngày, theo ứng dụng, so sánh với tuần trước | Đã làm, đọc số liệu 14 ngày gần nhất từ Firestore (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
-| Bản đồ vị trí và vùng an toàn, SOS, hộp thông báo, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
+| Hộp thông báo của phụ huynh | Làm một phần: hiện máy con tắt hoặc bật lại quyền (đọc Firestore, nhớ đã đọc; người làm đã thử trên hai emulator) và máy con mất kết nối quá 45 phút. Chưa có cảnh báo sắp hết giờ, yêu cầu mới, SOS và vùng an toàn |
+| Bản đồ vị trí và vùng an toàn, SOS, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 enum ParentNoticeType {
@@ -7,6 +9,8 @@ enum ParentNoticeType {
   zoneEntered,
   zoneExited,
   offline,
+  permissionLost,
+  permissionRestored,
 }
 
 @immutable
@@ -34,9 +38,9 @@ class ParentNotice {
   );
 }
 
-/// Session inbox for FR-16. Incoming IDs keep retries from duplicating alerts.
+/// Combines Firestore events with notices calculated locally for FR-16.
 class ParentNotifications extends ChangeNotifier {
-  ParentNotifications({required this.isDemo, DateTime? now}) {
+  ParentNotifications({required this.isDemo, DateTime? now, this.markSeen}) {
     if (!isDemo) return;
     final at = now ?? DateTime.now();
     add(
@@ -58,18 +62,37 @@ class ParentNotifications extends ChangeNotifier {
     recordOffline(
       childId: 'demo-offline',
       childName: 'Bé An',
-      lastSeen: at.subtract(const Duration(minutes: 36)),
+      lastSeen: at.subtract(const Duration(minutes: 50)),
       now: at.subtract(const Duration(minutes: 4)),
     );
   }
 
   final bool isDemo;
+  final Future<void> Function(List<String> paths)? markSeen;
+  static const offlineThreshold = Duration(minutes: 45);
   final _byId = <String, ParentNotice>{};
+  final _cloudByChild = <String, List<ParentNotice>>{};
+  final _childrenWithError = <String>{};
   final _reportedOfflineSessions = <String, DateTime>{};
+  bool _hasWriteError = false;
+  bool _disposed = false;
 
-  int get unreadCount => _byId.values.where((notice) => !notice.isRead).length;
+  String? get syncError => _hasWriteError
+      ? 'Không lưu được trạng thái đã đọc. Thử lại.'
+      : _childrenWithError.isNotEmpty
+      ? 'Không tải được một số thông báo.'
+      : null;
 
-  List<ParentNotice> get notices => _byId.values.toList()
+  Iterable<ParentNotice> get _allNotices sync* {
+    yield* _byId.values;
+    for (final notices in _cloudByChild.values) {
+      yield* notices;
+    }
+  }
+
+  int get unreadCount => _allNotices.where((notice) => !notice.isRead).length;
+
+  List<ParentNotice> get notices => _allNotices.toList()
     ..sort((a, b) {
       final aUrgent = a.type == ParentNoticeType.sos && !a.isRead;
       final bUrgent = b.type == ParentNoticeType.sos && !b.isRead;
@@ -84,6 +107,22 @@ class ParentNotifications extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateChildEvents(String childId, List<ParentNotice> notices) {
+    _cloudByChild[childId] = notices;
+    _childrenWithError.remove(childId);
+    notifyListeners();
+  }
+
+  void reportChildEventsError(String childId) {
+    if (_childrenWithError.add(childId)) notifyListeners();
+  }
+
+  void removeChildEvents(String childId) {
+    final removed = _cloudByChild.remove(childId);
+    final clearedError = _childrenWithError.remove(childId);
+    if (removed != null || clearedError) notifyListeners();
+  }
+
   void recordOffline({
     required String childId,
     required String childName,
@@ -91,7 +130,7 @@ class ParentNotifications extends ChangeNotifier {
     required DateTime now,
   }) {
     final offlineFor = now.difference(lastSeen);
-    if (offlineFor <= const Duration(minutes: 30) ||
+    if (offlineFor <= offlineThreshold ||
         _reportedOfflineSessions[childId] == lastSeen) {
       return;
     }
@@ -100,22 +139,54 @@ class ParentNotifications extends ChangeNotifier {
       ParentNotice(
         id: 'offline:$childId:${lastSeen.microsecondsSinceEpoch}',
         type: ParentNoticeType.offline,
-        message: 'Máy của $childName đã mất kết nối hơn 30 phút.',
+        message:
+            'Máy của $childName đã mất kết nối hơn ${offlineThreshold.inMinutes} phút.',
         createdAt: now,
       ),
     );
   }
 
   void markRead(String id) {
-    final notice = _byId[id];
+    final notice = _allNotices.where((notice) => notice.id == id).firstOrNull;
     if (notice == null || notice.isRead) return;
+    if (!_byId.containsKey(id)) {
+      unawaited(_markCloudRead([id]));
+      return;
+    }
     _byId[id] = notice.asRead();
     notifyListeners();
   }
 
   void markAllRead() {
     if (unreadCount == 0) return;
+    final cloudIds = [
+      for (final notices in _cloudByChild.values)
+        for (final notice in notices)
+          if (!notice.isRead) notice.id,
+    ];
+    unawaited(_markCloudRead(cloudIds));
     _byId.updateAll((_, notice) => notice.isRead ? notice : notice.asRead());
     notifyListeners();
+  }
+
+  Future<void> _markCloudRead(List<String> paths) async {
+    final write = markSeen;
+    if (paths.isEmpty || write == null) return;
+    var failed = false;
+    try {
+      await write(paths);
+    } catch (error) {
+      debugPrint('Could not update the read state of child events: $error');
+      failed = true;
+    }
+    if (_disposed || _hasWriteError == failed) return;
+    _hasWriteError = failed;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

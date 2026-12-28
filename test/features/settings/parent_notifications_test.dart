@@ -4,7 +4,7 @@ import 'package:kidtime/features/settings/parent_notifications.dart';
 import 'package:kidtime/features/settings/parent_notifications_screen.dart';
 
 void main() {
-  test('only alerts after 30 minutes and deduplicates the same outage', () {
+  test('only alerts after 45 minutes and deduplicates the same outage', () {
     final inbox = ParentNotifications(isDemo: false);
     addTearDown(inbox.dispose);
     final lastSeen = DateTime(2026, 12, 17, 10);
@@ -18,10 +18,12 @@ void main() {
     }
 
     check(30);
+    check(45);
     expect(inbox.notices, isEmpty);
-    check(31);
-    check(35);
+    check(46);
+    check(50);
     expect(inbox.notices.single.type, ParentNoticeType.offline);
+    expect(inbox.notices.single.message, contains('hơn 45 phút'));
     expect(inbox.unreadCount, 1);
   });
 
