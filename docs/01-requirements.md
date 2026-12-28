@@ -44,7 +44,7 @@
 | NFR-02 | Hiệu năng | Màn hình khóa hiện ≤ 2 giây sau khi con mở app bị chặn | Thử trên máy thật |
 | NFR-03 | Tin cậy | Service nền chạy liên tục ≥ 8 giờ không bị hệ điều hành dừng (sau khi đã tắt tối ưu pin) | Để máy qua đêm, kiểm tra `lastSeen` |
 | NFR-04 | Offline | Mất mạng: máy con vẫn áp luật đã cache và lưu usage cục bộ, đồng bộ lại khi có mạng | Bật chế độ máy bay |
-| NFR-05 | Pin | Service nền tiêu thụ ≤ 5% pin/ngày | Mục Pin trong Cài đặt Android |
+| NFR-05 | Pin | Service nền tiêu thụ ≤ 5% pin/ngày | `adb shell dumpsys batterystats` (màn hình Pin của Xiaomi báo 100% suốt đêm dù máy đã xả pin, nên không dùng được) |
 | NFR-06 | Bảo mật | Security Rules: PH chỉ đọc/ghi dữ liệu con mình; máy con chỉ ghi usage/requests/location của chính nó, không sửa luật | Firebase Emulator / Rules Playground |
 | NFR-07 | Bảo mật | Không có API key, `google-services.json`, mật khẩu trong repo | Kiểm tra trước mỗi PR |
 | NFR-08 | Quyền riêng tư | Chỉ thu thập dữ liệu cần thiết; giải thích lý do từng quyền; máy con luôn hiện thông báo "Đang được phụ huynh quản lý" | `07-permissions.md` |
@@ -52,3 +52,14 @@
 | NFR-10 | Tương thích | Máy con: Android 8.0 (API 26)+. Máy PH: Android 8.0+ / iOS 14+ | Thử trên máy của nhóm |
 | NFR-11 | Bảo trì | Một thư viện quản lý trạng thái; cấu trúc feature-first; `flutter analyze` sạch | CI |
 | NFR-12 | Kiểm thử | Rule engine (tính giờ còn lại, quyết định khóa) có unit test; CI chạy test mỗi PR | CI |
+
+### Kết quả đo qua đêm (NFR-03, NFR-05)
+
+Đo đêm 27 rạng 28/12/2026 trên Xiaomi 2107113SG (Android 14, HyperOS 1.0), bản debug, đã bật "Chạy nền" và "Tự khởi động". Máy bật Wi-Fi, gần như không dùng (màn hình sáng tổng cộng khoảng 10 phút).
+
+| Mã | Kết quả | Kết luận |
+|---|---|---|
+| NFR-03 | Service chạy liên tục từ 19:07 đến lúc kiểm tra 07:06 (gần 12 giờ), trong đó 8 giờ 9 phút chạy bằng pin; tiến trình không bị dừng lần nào | Đạt |
+| NFR-05 | Trong 8 giờ 9 phút chạy bằng pin, Android ước tính KidTime dùng 0,45 mAh trên 222 mAh của cả máy (khoảng 0,2%) | Rất thấp khi máy nằm yên; chưa đo trọn một ngày dùng bình thường |
+
+Lần báo online: khi máy ngủ sâu, Android giãn báo thức 10 phút thành khoảng 20 phút, có lúc 28,5 phút (theo nhật ký pin, có thể sót vài lần). App phụ huynh mở suốt đêm không báo mất kết nối lần nào, nhưng mức 30 phút của FR-16 khá sát.
