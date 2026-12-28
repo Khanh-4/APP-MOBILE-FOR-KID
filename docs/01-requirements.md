@@ -62,4 +62,17 @@
 | NFR-03 | Service chạy liên tục từ 19:07 đến lúc kiểm tra 07:06 (gần 12 giờ), trong đó 8 giờ 9 phút chạy bằng pin; tiến trình không bị dừng lần nào | Đạt |
 | NFR-05 | Trong 8 giờ 9 phút chạy bằng pin, Android ước tính KidTime dùng 0,45 mAh trên 222 mAh của cả máy (khoảng 0,2%) | Rất thấp khi máy nằm yên; chưa đo trọn một ngày dùng bình thường |
 
-Lần báo online: khi máy ngủ sâu, Android giãn báo thức 10 phút thành khoảng 20 phút, có lúc 28,5 phút (theo nhật ký pin, có thể sót vài lần). App phụ huynh mở suốt đêm không báo mất kết nối lần nào, nhưng mức 30 phút của FR-16 khá sát.
+Lần báo online: khi máy ngủ sâu, Android giãn báo thức 10 phút thành khoảng 20 phút, có lúc 28,5 phút (theo nhật ký pin, có thể sót vài lần). App phụ huynh mở suốt đêm không báo mất kết nối lần nào, nhưng mức 30 phút của FR-16 lúc đó khá sát, nên sau đã nâng lên 45 phút.
+
+### Kết quả khởi động lại máy (NFR-03)
+
+Thử ngày 28/12/2026 trên cùng máy Xiaomi và cùng bản debug, một lần, không mở KidTime sau khi khởi động.
+
+| Mốc | Kết quả |
+|---|---|
+| Mở khoá máy lần đầu | khoảng 19:26:30 |
+| Service giám sát tự chạy | 19:27:10 (khoảng 40 giây sau khi mở khoá) |
+| Nhận luật từ Firestore | 19:27:11 |
+| App phụ huynh thấy máy con | online lúc 19:38, có pin và số phút đã dùng |
+
+Giới hạn: từ lúc bật máy tới khi service chạy lại, KidTime chưa chặn được app nào. Chưa thử màn khoá của app bị chặn ngay sau khi khởi động.
