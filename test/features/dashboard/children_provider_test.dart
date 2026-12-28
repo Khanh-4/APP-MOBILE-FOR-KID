@@ -69,6 +69,45 @@ void main() {
     await repo.dispose();
   });
 
+  test('reports a child offline only once the server confirms it', () async {
+    final now = DateTime(2026, 12, 28, 19);
+    final repo = _MockChildRepository();
+    final updates = StreamController<List<ChildProfile>>();
+    when(() => repo.watchChildren('p1')).thenAnswer((_) => updates.stream);
+    final provider = ChildrenProvider(
+      repository: repo,
+      parentUid: 'p1',
+      clock: () => now,
+    );
+    addTearDown(() async {
+      provider.dispose();
+      await updates.close();
+    });
+    final stale = child.copyWith(
+      lastSeen: now.subtract(const Duration(hours: 8)),
+      fromCache: true,
+    );
+
+    // Reopening the app: Firestore replays last night's copy first.
+    updates.add([stale]);
+    await pumpEventQueue();
+    expect(provider.notifications.notices, isEmpty);
+
+    updates.add([
+      child.copyWith(lastSeen: now.subtract(const Duration(minutes: 6))),
+    ]);
+    await pumpEventQueue();
+    expect(provider.notifications.notices, isEmpty);
+
+    // The server agrees the child has been away: now it is a real alert.
+    updates.add([stale.copyWith(fromCache: false)]);
+    await pumpEventQueue();
+    expect(
+      provider.notifications.notices.single.type,
+      ParentNoticeType.offline,
+    );
+  });
+
   test('shows an error message when the stream fails', () async {
     final repo = _MockChildRepository();
     when(() => repo.watchChildren(any()))
