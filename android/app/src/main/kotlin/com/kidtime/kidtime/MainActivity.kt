@@ -15,7 +15,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
  * `openPermissionSettings`, `getUsageToday`, `startMonitoring`,
  * `stopMonitoring`, `getMonitoringStatus`.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
 
     private val usageReader by lazy { UsageStatsReader(applicationContext) }
 

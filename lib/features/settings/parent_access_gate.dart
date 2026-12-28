@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/app_card.dart';
 import 'security_settings.dart';
 
-/// Locks each new entry to the parent dashboard when the demo switch is on.
+/// Requires device authentication before opening a new parent session.
 class ParentAccessGate extends StatefulWidget {
   const ParentAccessGate({
     super.key,
@@ -19,25 +19,44 @@ class ParentAccessGate extends StatefulWidget {
 }
 
 class _ParentAccessGateState extends State<ParentAccessGate> {
-  late bool _unlocked;
-
-  @override
-  void initState() {
-    super.initState();
-    _unlocked = !widget.security.fingerprintEnabled;
-  }
+  bool _unlocked = false;
+  bool _checking = false;
+  bool _failed = false;
 
   @override
   void didUpdateWidget(covariant ParentAccessGate oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.security != widget.security) {
-      _unlocked = !widget.security.fingerprintEnabled;
+      _unlocked = false;
+      _checking = false;
+      _failed = false;
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_unlocked) return widget.child;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.security,
+    builder: (context, _) {
+      final security = widget.security;
+      if (!security.biometricsReady) {
+        return Scaffold(
+          body: Center(
+            child: security.biometricError == null
+                ? const CircularProgressIndicator()
+                : TextButton(
+                    onPressed: security.loadBiometrics,
+                    child: const Text('Thử tải lại cài đặt mở khóa'),
+                  ),
+          ),
+        );
+      }
+      if (!security.fingerprintEnabled) _unlocked = true;
+      if (_unlocked) return widget.child;
+      return _lockedScreen(context);
+    },
+  );
+
+  Widget _lockedScreen(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Xác thực phụ huynh')),
       body: ListView(
@@ -58,12 +77,26 @@ class _ParentAccessGateState extends State<ParentAccessGate> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                const Text('Đây là màn xác thực mô phỏng.'),
+                Text(
+                  widget.security.isDemo
+                      ? 'Đây là màn xác thực mô phỏng.'
+                      : 'Dùng vân tay đã đăng ký để mở KidTime.',
+                ),
+                if (_failed) const Text('Chưa xác thực được. Thử lại.'),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _authenticate,
-                  child: const Text('Thử xác thực vân tay'),
+                  onPressed: _checking ? null : () => _authenticate(true),
+                  child: Text(
+                    widget.security.isDemo
+                        ? 'Thử xác thực vân tay'
+                        : 'Xác thực vân tay',
+                  ),
                 ),
+                if (!widget.security.isDemo)
+                  TextButton(
+                    onPressed: _checking ? null : () => _authenticate(false),
+                    child: const Text('Dùng khóa màn hình Android'),
+                  ),
               ],
             ),
           ),
@@ -72,24 +105,38 @@ class _ParentAccessGateState extends State<ParentAccessGate> {
     );
   }
 
-  Future<void> _authenticate() async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Vân tay mô phỏng'),
-        content: const Text('Chọn kết quả để thử luồng mở dashboard.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
+  Future<void> _authenticate(bool biometricOnly) async {
+    final security = widget.security;
+    setState(() => _checking = true);
+    final accepted = security.isDemo
+        ? await _simulateAuthentication()
+        : await security.authenticateParent(biometricOnly: biometricOnly);
+    if (!mounted || widget.security != security) return;
+    setState(() {
+      _checking = false;
+      _failed = !accepted;
+      _unlocked = accepted;
+    });
+  }
+
+  Future<bool> _simulateAuthentication() async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Vân tay mô phỏng'),
+            content: const Text('Chọn kết quả để thử luồng mở dashboard.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Mô phỏng thành công'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Mô phỏng thành công'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && accepted == true) setState(() => _unlocked = true);
+        ) ??
+        false;
   }
 }
