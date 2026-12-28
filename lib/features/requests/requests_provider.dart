@@ -13,8 +13,8 @@ typedef PendingRequest = ({ChildRequest request, ChildProfile child});
 /// Yêu cầu đang chờ của mọi con của một phụ huynh (FR-11, FR-12; người phụ
 /// trách: Hợp).
 ///
-/// Nghe danh sách con, rồi với mỗi con nghe các yêu cầu đang chờ của con đó;
-/// con được thêm hay xóa thì tự mở hoặc đóng luồng tương ứng.
+/// Nghe danh sách con, rồi với mỗi con đã liên kết máy nghe các yêu cầu đang chờ
+/// của con đó; con được liên kết hay bị xóa thì tự mở hoặc đóng luồng tương ứng.
 class RequestsProvider extends ChangeNotifier {
   RequestsProvider({
     required ChildRepository children,
@@ -98,7 +98,13 @@ class RequestsProvider extends ChangeNotifier {
   }
 
   void _onChildren(List<ChildProfile> children) {
-    final ids = {for (final c in children) c.id};
+    // Chỉ nghe con đã liên kết máy: chưa có máy thì không ai gửi yêu cầu. Hồ sơ
+    // vừa thêm còn hiện ra trước khi server lưu xong; nghe lúc đó Security
+    // Rules từ chối và luồng tắt hẳn, về sau không nhận được yêu cầu nào.
+    final ids = {
+      for (final c in children)
+        if (c.isPaired) c.id,
+    };
     _profiles
       ..clear()
       ..addEntries(children.map((c) => MapEntry(c.id, c)));

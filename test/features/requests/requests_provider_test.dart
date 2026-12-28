@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidtime/data/models/child_profile.dart';
 import 'package:kidtime/data/models/child_request.dart';
@@ -13,12 +15,19 @@ void main() {
   setUp(() async {
     children = FakeChildRepository(
       seed: const [
-        ChildProfile(id: 'a', parentUid: 'p1', name: 'Bé An', birthYear: 2016),
+        ChildProfile(
+          id: 'a',
+          parentUid: 'p1',
+          name: 'Bé An',
+          birthYear: 2016,
+          deviceUid: 'device-a',
+        ),
         ChildProfile(
           id: 'b',
           parentUid: 'p1',
           name: 'Bé Bình',
           birthYear: 2019,
+          deviceUid: 'device-b',
         ),
         ChildProfile(
           id: 'x',
@@ -120,16 +129,58 @@ void main() {
     expect(provider.isBusy(item.request.id), isFalse);
   });
 
-  test('new children are watched as they are added', () async {
-    final child = await children.addChild(
+  test('a child added while the app is open is watched once paired', () async {
+    // Firestore đưa hồ sơ mới vào danh sách TRƯỚC khi server lưu xong. Nghe
+    // yêu cầu lúc đó bị từ chối, và luồng bị từ chối thì tắt hẳn.
+    final list = StreamController<List<ChildProfile>>();
+    final repository = _DenyUnsavedChild();
+    final fresh = RequestsProvider(
+      children: _StreamedChildren(list.stream),
+      requests: repository,
+      parentUid: 'p1',
+    );
+    addTearDown(() async {
+      fresh.dispose();
+      await repository.dispose();
+      await list.close();
+    });
+    const chi = ChildProfile(
+      id: 'c',
       parentUid: 'p1',
       name: 'Bé Chi',
       birthYear: 2017,
     );
+
+    list.add(const [chi]);
     await pumpEventQueue();
-    await requests.sendExtraTime(childId: child.id, minutes: 30, reason: '');
+    expect(fresh.errorMessage, isNull);
+
+    repository.savedOnServer = true;
+    list.add([chi.copyWith(deviceUid: 'device-c')]);
+    await pumpEventQueue();
+    await repository.sendExtraTime(childId: 'c', minutes: 30, reason: '');
     await pumpEventQueue();
 
-    expect(provider.pending.map((p) => p.child.name), contains('Bé Chi'));
+    expect(fresh.errorMessage, isNull);
+    expect(fresh.pending.single.child.name, 'Bé Chi');
   });
+}
+
+class _StreamedChildren extends FakeChildRepository {
+  _StreamedChildren(this._stream);
+
+  final Stream<List<ChildProfile>> _stream;
+
+  @override
+  Stream<List<ChildProfile>> watchChildren(String parentUid) => _stream;
+}
+
+/// Như Security Rules thật: chưa có hồ sơ con trên server thì từ chối đọc.
+class _DenyUnsavedChild extends FakeRequestRepository {
+  bool savedOnServer = false;
+
+  @override
+  Stream<List<ChildRequest>> watchPending(String childId) => savedOnServer
+      ? super.watchPending(childId)
+      : Stream.error(StateError('permission-denied'));
 }
