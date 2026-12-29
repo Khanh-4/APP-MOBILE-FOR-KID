@@ -5,7 +5,8 @@ import 'package:kidtime/features/settings/pin_verifier.dart';
 
 void main() {
   test('verifies PIN records written by the earlier Firestore build', () async {
-    const legacy = r'v1$3$00112233445566778899aabbccddeeff$'
+    const legacy =
+        r'v1$3$00112233445566778899aabbccddeeff$'
         'b7f5f05f3f27600b06146cbc615993c7ca5bd5930ac7bfa132d48f9f0596823d';
     expect(await PinVerifier.matches('1357', legacy), isTrue);
     expect(await PinVerifier.matches('1358', legacy), isFalse);
