@@ -29,7 +29,7 @@
 | FR-13 | Vị trí | PH xem vị trí hiện tại của con trên bản đồ; tạo vùng an toàn (tâm + bán kính); nhận thông báo khi con vào/ra vùng | PH | Should | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
 | FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
 | FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Đã làm: đọc 14 ngày `usage` từ Firestore; ngày thiếu số liệu hiện "—", tuần nào chưa có số liệu thì báo chưa so sánh được |
-| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 30 phút | PH | Must | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore. Máy con đã ghi `permission_lost` / `permission_restored` vào `events`, phía PH chưa đọc |
+| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 45 phút hoặc tắt/bật lại quyền | PH | Must | Trân | Hộp thông báo đọc `events` từ Firestore và lưu đã đọc. Mất kết nối dựa trên `lastSeen`. Còn nối các nguồn sự kiện sắp hết giờ, yêu cầu, SOS và vùng an toàn vào hộp thông báo. |
 | FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | PIN đã nối Firestore. Máy phụ huynh Android xác thực bằng vân tay khi mở phiên mới nếu đã bật tùy chọn. |
 
 Ưu tiên theo MoSCoW: **Must** (bắt buộc cho demo) → **Should** → **Could**. Báo cáo cần 8–15 dòng: có thể gộp FR-01/02 và FR-03/04 khi lập bảng.
@@ -62,4 +62,17 @@
 | NFR-03 | Service chạy liên tục từ 19:07 đến lúc kiểm tra 07:06 (gần 12 giờ), trong đó 8 giờ 9 phút chạy bằng pin; tiến trình không bị dừng lần nào | Đạt |
 | NFR-05 | Trong 8 giờ 9 phút chạy bằng pin, Android ước tính KidTime dùng 0,45 mAh trên 222 mAh của cả máy (khoảng 0,2%) | Rất thấp khi máy nằm yên; chưa đo trọn một ngày dùng bình thường |
 
-Lần báo online: khi máy ngủ sâu, Android giãn báo thức 10 phút thành khoảng 20 phút, có lúc 28,5 phút (theo nhật ký pin, có thể sót vài lần). App phụ huynh mở suốt đêm không báo mất kết nối lần nào, nhưng mức 30 phút của FR-16 khá sát.
+Lần báo online: khi máy ngủ sâu, Android giãn báo thức 10 phút thành khoảng 20 phút, có lúc 28,5 phút (theo nhật ký pin, có thể sót vài lần). App phụ huynh mở suốt đêm không báo mất kết nối lần nào, nhưng mức 30 phút của FR-16 lúc đó khá sát, nên sau đã nâng lên 45 phút.
+
+### Kết quả khởi động lại máy (NFR-03)
+
+Thử ngày 28/12/2026 trên cùng máy Xiaomi và cùng bản debug, một lần, không mở KidTime sau khi khởi động.
+
+| Mốc | Kết quả |
+|---|---|
+| Mở khoá máy lần đầu | khoảng 19:26:30 |
+| Service giám sát tự chạy | 19:27:10 (khoảng 40 giây sau khi mở khoá) |
+| Nhận luật từ Firestore | 19:27:11 |
+| App phụ huynh thấy máy con | online lúc 19:38, có pin và số phút đã dùng |
+
+Giới hạn: từ lúc bật máy tới khi service chạy lại, KidTime chưa chặn được app nào. Chưa thử màn khoá của app bị chặn ngay sau khi khởi động.

@@ -68,6 +68,11 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
+              if (inbox.syncError case final message?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(message),
+                ),
               Expanded(
                 child: notices.isEmpty
                     ? Center(
@@ -144,6 +149,18 @@ class _NoticeCard extends StatelessWidget {
         Icons.wifi_off,
         AppColors.textMuted,
         AppColors.track,
+      ),
+      ParentNoticeType.permissionLost => (
+        'Máy con đã tắt quyền',
+        Icons.gpp_bad_outlined,
+        AppColors.dangerDeep,
+        AppColors.dangerSoft,
+      ),
+      ParentNoticeType.permissionRestored => (
+        'Máy con đã bật lại quyền',
+        Icons.verified_user_outlined,
+        AppColors.success,
+        AppColors.successSoft,
       ),
     };
     final at = notice.createdAt.toLocal();

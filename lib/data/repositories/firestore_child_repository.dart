@@ -20,12 +20,18 @@ class FirestoreChildRepository implements ChildRepository {
     // nên query phải có điều kiện này thì mới được phép chạy.
     return _children
         .where('parentUid', isEqualTo: parentUid)
-        .snapshots()
+        // Cần cả thay đổi metadata: khi server xác nhận bản lưu trên máy vẫn
+        // đúng thì chỉ metadata đổi, không có dữ liệu mới.
+        .snapshots(includeMetadataChanges: true)
         .map(
           (snapshot) =>
               [
                   for (final doc in snapshot.docs)
-                    fromDocument(doc.id, doc.data()),
+                    fromDocument(
+                      doc.id,
+                      doc.data(),
+                      fromCache: snapshot.metadata.isFromCache,
+                    ),
                 ]
                 // Sắp ở máy cho khỏi phải tạo composite index trên Firestore.
                 ..sort((a, b) => a.name.compareTo(b.name)),
@@ -62,7 +68,11 @@ class FirestoreChildRepository implements ChildRepository {
   }
 
   /// Chuyển document Firestore thành [ChildProfile]; trường sai kiểu thành null.
-  static ChildProfile fromDocument(String id, Map<String, dynamic> data) {
+  static ChildProfile fromDocument(
+    String id,
+    Map<String, dynamic> data, {
+    bool fromCache = false,
+  }) {
     final lastSeen = data['lastSeen'];
     final battery = data['batteryLevel'];
     final birthYear = data['birthYear'];
@@ -77,6 +87,7 @@ class FirestoreChildRepository implements ChildRepository {
       batteryLevel: battery is num ? battery.toInt() : null,
       lastSeen: lastSeen is Timestamp ? lastSeen.toDate() : null,
       paused: data['paused'] == true,
+      fromCache: fromCache,
     );
   }
 }
