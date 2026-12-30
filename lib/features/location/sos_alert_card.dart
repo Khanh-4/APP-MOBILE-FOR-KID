@@ -58,7 +58,7 @@ class SosAlertCard extends StatelessWidget {
           Text(
             position == null
                 ? 'Chưa có vị trí kèm theo'
-                : 'Vị trí khi gửi: ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}',
+                : 'Vị trí khi gửi: ${position.coordinates}',
           ),
           if (onViewLocation case final view?)
             TextButton.icon(

@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../data/repositories/child_device_repository.dart';
+import '../../data/repositories/firestore_child_device_repository.dart';
 import '../dashboard/children_provider.dart';
+import '../pairing/child_pairing_gate.dart';
+import 'firestore_child_sos.dart';
 
 /// FR-14 entry point on the child's home screen.
 class ChildSosButton extends StatefulWidget {
@@ -15,8 +19,39 @@ class ChildSosButton extends StatefulWidget {
 class _ChildSosButtonState extends State<ChildSosButton> {
   String? _status;
   bool _failed = false;
+  bool _sending = false;
 
-  void _send() {
+  Future<void> _send() async {
+    if (_sending) return;
+    final child = context.read<PairedChild?>();
+    if (child != null &&
+        context.read<ChildDeviceRepository?>()
+            is FirestoreChildDeviceRepository) {
+      setState(() {
+        _sending = true;
+        _failed = false;
+        _status = null;
+      });
+      String message;
+      var failed = false;
+      try {
+        final position = await FirestoreChildSos().send(child.childId);
+        message = position == null
+            ? 'Đã gửi SOS. Chưa lấy được vị trí.'
+            : 'Đã gửi SOS kèm vị trí.\nVị trí khi gửi: ${position.coordinates}';
+      } catch (_) {
+        failed = true;
+        message = 'Chưa gửi được SOS. Kiểm tra kết nối rồi thử lại.';
+      }
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _failed = failed;
+        _status = message;
+      });
+      return;
+    }
+
     final alert = context.read<ChildrenProvider?>()?.sendDemoSos();
     setState(() {
       _failed = alert == null;
@@ -36,14 +71,14 @@ class _ChildSosButtonState extends State<ChildSosButton> {
     return Column(
       children: [
         FilledButton.icon(
-          onPressed: isConnecting ? null : _send,
+          onPressed: isConnecting || _sending ? null : _send,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(60),
             backgroundColor: AppColors.sos,
             foregroundColor: AppColors.surface,
           ),
           icon: const Icon(Icons.warning_amber_rounded, size: 26),
-          label: const Text('SOS · Báo bố mẹ ngay'),
+          label: Text(_sending ? 'Đang gửi SOS…' : 'SOS · Báo bố mẹ ngay'),
         ),
         if (_status case final status?) ...[
           const SizedBox(height: 8),

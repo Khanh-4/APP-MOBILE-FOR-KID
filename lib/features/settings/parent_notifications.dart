@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../location/child_location_provider.dart';
+
 enum ParentNoticeType {
   nearLimit,
   request,
@@ -21,6 +23,7 @@ class ParentNotice {
     required this.message,
     required this.createdAt,
     this.isRead = false,
+    this.sosAlert,
   });
 
   final String id;
@@ -28,6 +31,7 @@ class ParentNotice {
   final String message;
   final DateTime createdAt;
   final bool isRead;
+  final SosAlert? sosAlert;
 
   ParentNotice asRead() => ParentNotice(
     id: id,
@@ -35,6 +39,7 @@ class ParentNotice {
     message: message,
     createdAt: createdAt,
     isRead: true,
+    sosAlert: sosAlert,
   );
 }
 
@@ -91,6 +96,19 @@ class ParentNotifications extends ChangeNotifier {
   }
 
   int get unreadCount => _allNotices.where((notice) => !notice.isRead).length;
+
+  SosAlert? latestUnreadSos(String childId) {
+    SosAlert? latest;
+    for (final notice in _cloudByChild[childId] ?? const <ParentNotice>[]) {
+      final alert = notice.sosAlert;
+      if (!notice.isRead &&
+          alert != null &&
+          (latest == null || alert.sentAt.isAfter(latest.sentAt))) {
+        latest = alert;
+      }
+    }
+    return latest;
+  }
 
   List<ParentNotice> get notices => _allNotices.toList()
     ..sort((a, b) {

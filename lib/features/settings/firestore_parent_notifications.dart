@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../location/child_location_provider.dart';
 import 'parent_notifications.dart';
 
 class FirestoreParentNotifications {
@@ -69,12 +70,36 @@ class FirestoreParentNotifications {
       _ => (null, ''),
     };
     if (type == null) return null;
+    final sentAt = createdAt.toDate();
+    final position = type == ParentNoticeType.sos ? _readPosition(data) : null;
+    final sos = type == ParentNoticeType.sos
+        ? SosAlert(sentAt: sentAt, position: position)
+        : null;
     return ParentNotice(
       id: doc.reference.path,
       type: type,
-      message: message,
-      createdAt: createdAt.toDate(),
+      message: sos == null
+          ? message
+          : position == null
+          ? '$message Chưa có vị trí kèm theo.'
+          : '$message\nVị trí khi gửi: ${position.coordinates}',
+      createdAt: sentAt,
       isRead: data['seen'] == true,
+      sosAlert: sos,
     );
+  }
+
+  ChildPosition? _readPosition(Map<String, dynamic> data) {
+    final lat = data['lat'];
+    final lng = data['lng'];
+    if (lat is num &&
+        lng is num &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180) {
+      return ChildPosition(lat.toDouble(), lng.toDouble());
+    }
+    return null;
   }
 }
