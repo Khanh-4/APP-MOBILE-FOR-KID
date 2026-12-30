@@ -19,7 +19,7 @@ Phía con chỉ hỗ trợ Android, vì muốn giới hạn thời gian dùng m�
 
 ## Trạng thái hiện tại
 
-Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Máy con nhận luật từ Firestore, hiện tên con và số phút còn lại tính từ luật thật và số phút đã dùng, và gửi được yêu cầu xin thêm giờ.
+Các chức năng chính đã có đủ, nhóm đang thử trên máy thật và hoàn thiện. Phía phụ huynh đã dùng Firebase thật (Auth + Firestore): tài khoản, danh sách con, liên kết máy và luật đều lưu trên Firestore. Máy con nhận luật từ Firestore, hiện tên con và số phút còn lại tính từ luật thật và số phút đã dùng, và gửi được yêu cầu xin thêm giờ.
 
 | Phần | Trạng thái |
 |---|---|
@@ -40,7 +40,7 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | SOS kèm vị trí | Đã làm: máy con gửi lên Firestore, không lấy được vị trí vẫn gửi; mất mạng thì báo cho con và tự gửi khi có mạng lại. Đã thử từ điện thoại thật sang emulator phụ huynh ngày 30/12/2026, cả khi mất mạng |
 | Bản đồ vị trí và vùng an toàn | Đã làm: xem vị trí gần nhất trên OpenStreetMap, tạo vùng an toàn, lịch sử vào và ra vùng. Con phải tự bấm chia sẻ và bấm lại sau khi mở lại app. Đã thử chia sẻ vị trí từ điện thoại thật, vẫn chạy khi phụ huynh Tạm dừng rồi mở lại; chưa thử đi qua ranh giới vùng trên máy thật |
 
-Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
+Việc tiếp theo của từng người và các giới hạn đã biết nằm trong [`docs/STATUS.md`](docs/STATUS.md). Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Yêu cầu môi trường
 
