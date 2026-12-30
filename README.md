@@ -25,7 +25,7 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 |---|---|
 | Chọn vai trò máy (phụ huynh / con), máy nhớ vai trò cho lần mở sau | Đã làm (đổi lại bằng nút "Đổi vai trò") |
 | Dashboard phụ huynh: danh sách con, tạm dừng máy, thêm con | Đã làm, đọc/ghi Firestore. Mỗi con có số phút đã dùng hôm nay, thời gian còn lại, top 5 app, pin và lần online cuối, cập nhật realtime (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
-| Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Đã làm: tên con, giới hạn hôm nay, giờ được duyệt thêm, giới hạn từng app và Tạm dừng lấy từ Firestore; số phút lấy từ máy, cập nhật mỗi 30 giây và khi phụ huynh đổi luật (đã thử trên hai emulator). SOS vẫn là bản demo |
+| Màn hình chính của con: thời gian còn lại, app đã dùng, xin thêm giờ, SOS | Đã làm: tên con, giới hạn hôm nay, giờ được duyệt thêm, giới hạn từng app và Tạm dừng lấy từ Firestore; số phút lấy từ máy, cập nhật mỗi 30 giây và khi phụ huynh đổi luật (đã thử trên hai emulator) |
 | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu của phụ huynh (email/mật khẩu, Firebase Auth) | Đã làm |
 | Thêm hồ sơ con (tên, năm sinh, avatar), liên kết máy con bằng mã QR (hoặc nhập mã 6 ký tự), mã hết hạn sau 10 phút | Đã làm (Firestore, máy con đăng nhập ẩn danh) |
 | Đặt luật cho con: giới hạn mỗi ngày theo thứ, giới hạn theo app, chặn app, khung giờ cấm | Đã làm phía phụ huynh, lưu Firestore; máy con nghe luật realtime kể cả khi app đã đóng (đã thử trên hai emulator) |
@@ -35,8 +35,10 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | Khoá app thật khi hết giờ, app bị chặn, giờ cấm, tạm dừng; cảnh báo trước 5 và 1 phút | Đã làm ở máy con. Luật, Tạm dừng và giờ được duyệt thêm đến từ Firestore ngay trong service chạy nền, kể cả khi app máy con đã bị vuốt tắt (ADR-005) |
 | App mới cài trên máy con bị khoá tới khi phụ huynh duyệt | Đã làm: service tự gửi yêu cầu lên phụ huynh ngay lúc cài app; phụ huynh Đồng ý thì máy con mở khoá (đã thử trên hai emulator). Chỉ tính app không phải app hệ thống, cài sau lần đầu bật giám sát. Bị từ chối thì con bấm "Xin bố mẹ lại" trên màn khoá (chỉ gửi được khi yêu cầu trước đã có trả lời) |
 | Thống kê 7 ngày, theo ứng dụng, so sánh với tuần trước | Đã làm, đọc số liệu 14 ngày gần nhất từ Firestore (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
-| Hộp thông báo của phụ huynh | Làm một phần: hiện máy con tắt hoặc bật lại quyền (đọc Firestore, nhớ đã đọc; người làm đã thử trên hai emulator) và máy con mất kết nối quá 45 phút. Chưa có cảnh báo sắp hết giờ, yêu cầu mới, SOS và vùng an toàn |
-| Bản đồ vị trí và vùng an toàn, SOS, PIN khoá dashboard và cài đặt máy con | Có giao diện, chỉ chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore nên khi chạy thật các màn này còn trống |
+| Hộp thông báo của phụ huynh | Làm một phần: hiện máy con tắt hoặc bật lại quyền (đọc Firestore, nhớ đã đọc; người làm đã thử trên hai emulator) và máy con mất kết nối quá 45 phút. SOS và vào, ra vùng an toàn cũng hiện ở đây. Chỉ thấy khi mở app, chưa có thông báo đẩy. Chưa có cảnh báo sắp hết giờ và yêu cầu mới |
+| PIN khoá cài đặt máy con, mở app phụ huynh bằng vân tay | Đã làm: PIN lưu dạng băm trên Firestore và đồng bộ sang máy con; vân tay chỉ có trên Android và chỉ hỏi khi mở phiên mới (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
+| SOS kèm vị trí | Đã làm: máy con gửi lên Firestore, không lấy được vị trí vẫn gửi; mất mạng thì báo cho con và tự gửi khi có mạng lại. Chưa thử gửi SOS mới giữa hai máy sau khi gộp |
+| Bản đồ vị trí và vùng an toàn | Đã làm: xem vị trí gần nhất trên OpenStreetMap, tạo vùng an toàn, lịch sử vào và ra vùng. Con phải tự bấm chia sẻ và bấm lại sau khi mở lại app. Chưa thử đi qua ranh giới vùng trên máy thật |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -140,7 +142,7 @@ cd android
 
 - **Flutter** + **Provider**: dùng duy nhất Provider để quản lý state cho cả app.
 - **Repository pattern**: giao diện chỉ phụ thuộc vào interface. `main.dart` dùng bản Firestore (`Firestore…Repository`), test dùng bản giả (`Fake…Repository`) và `fake_cloud_firestore`.
-- **Firebase** (Auth, Firestore): đăng nhập email/mật khẩu và ẩn danh (máy con); Firestore lưu hồ sơ con, mã liên kết và luật. Thời gian dùng, yêu cầu, vị trí chưa đồng bộ.
+- **Firebase** (Auth, Firestore): đăng nhập email/mật khẩu và ẩn danh (máy con); Firestore lưu hồ sơ con, mã liên kết, luật, thời gian dùng, yêu cầu, sự kiện, vị trí và vùng an toàn.
 
 ```
 lib/
