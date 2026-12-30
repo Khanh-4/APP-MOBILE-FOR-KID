@@ -170,10 +170,15 @@ class _LiveChildMapState extends State<_LiveChildMap> {
                 ),
             ],
           ),
-          SimpleAttributionWidget(
-            source: const Text('OpenStreetMap contributors'),
-            onTap: () =>
-                launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+          SafeArea(
+            child: SimpleAttributionLayer.singleLink(
+              text: '© OpenStreetMap contributors',
+              showFlutterMapPrefix: true,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              onTap: () => launchUrl(
+                Uri.parse('https://www.openstreetmap.org/copyright'),
+              ),
+            ),
           ),
         ],
       ),
