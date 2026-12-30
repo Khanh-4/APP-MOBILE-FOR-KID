@@ -10,6 +10,7 @@
     <!-- MonitorService chạy nền liên tục (FR-05, NFR-03). Android 14+ bắt buộc
          khai báo loại service; dùng specialUse vì dataSync bị giới hạn 6 giờ/ngày từ Android 15. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Android 13+: hiện thông báo cố định của service (hộp thoại runtime). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

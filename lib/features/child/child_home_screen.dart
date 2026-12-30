@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/progress_ring.dart';
 import '../../domain/daily_allowance.dart';
 import '../location/child_sos_button.dart';
+import '../location/child_location_sharing.dart';
 import '../settings/child_pin_screen.dart';
 import 'child_today.dart';
 import 'child_today_provider.dart';
@@ -59,6 +60,7 @@ class ChildHomeScreen extends StatelessWidget {
               const _AskMoreButton(),
               const SizedBox(height: 12),
               const ChildSosButton(),
+              const ChildLocationSharing(),
               const SizedBox(height: 18),
               const ChildSettingsEntry(),
               // Lối tắt cho nhóm kiểm tra UsageStats thật; bản release không có.

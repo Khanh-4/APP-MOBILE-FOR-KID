@@ -7,6 +7,7 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/fake_child_repository.dart';
 import '../../data/repositories/firestore_child_repository.dart';
 import '../location/child_location_provider.dart';
+import '../location/firestore_child_location.dart';
 import '../reports/firestore_usage_report.dart';
 import '../reports/usage_report.dart';
 import '../settings/firestore_parent_notifications.dart';
@@ -52,6 +53,9 @@ class ChildrenProvider extends ChangeNotifier {
         (_repository is FirestoreChildRepository
             ? FirestoreParentNotifications()
             : null);
+    _firestoreLocation = _repository is FirestoreChildRepository
+        ? FirestoreChildLocation()
+        : null;
     notifications = ParentNotifications(
       isDemo: _isDemoParent,
       markSeen: _firestoreNotifications?.markSeen,
@@ -101,6 +105,7 @@ class ChildrenProvider extends ChangeNotifier {
   late final bool _isDemoParent;
   late final ParentNotifications notifications;
   late final FirestoreParentNotifications? _firestoreNotifications;
+  late final FirestoreChildLocation? _firestoreLocation;
   final _eventSubscriptions =
       <String, StreamSubscription<List<ParentNotice>>>{};
   late final SecuritySettings security;
@@ -108,13 +113,21 @@ class ChildrenProvider extends ChangeNotifier {
   final _locationByChild = <String, ChildLocationProvider>{};
 
   ChildLocationProvider locationFor(String childId) =>
-      _locationByChild.putIfAbsent(
-        childId,
-        () => ChildLocationProvider(
-          isDemo: _isDemoParent,
-          onZoneEvents: (events) => _recordZoneEvents(childId, events),
-        ),
-      );
+      _locationByChild.putIfAbsent(childId, () {
+        final source = _firestoreLocation;
+        if (source == null) {
+          return ChildLocationProvider(
+            isDemo: _isDemoParent,
+            onZoneEvents: (events) => _recordZoneEvents(childId, events),
+          );
+        }
+        return ChildLocationProvider(
+          isDemo: false,
+          locationUpdates: source.watchLocation(childId),
+          zoneUpdates: source.watchZones(childId),
+          saveZone: (zone) => source.addZone(childId, zone),
+        )..updateCloudHistory(notifications.zoneEventsFor(childId));
+      });
   SosAlert? sosFor(String childId) =>
       notifications.latestUnreadSos(childId) ??
       _locationByChild[childId]?.latestSos;
@@ -248,7 +261,12 @@ class ChildrenProvider extends ChangeNotifier {
         () => source
             .watchChild(child.id, child.name)
             .listen(
-              (events) => notifications.updateChildEvents(child.id, events),
+              (events) {
+                notifications.updateChildEvents(child.id, events);
+                _locationByChild[child.id]?.updateCloudHistory(
+                  notifications.zoneEventsFor(child.id),
+                );
+              },
               onError: (Object error) {
                 debugPrint('Could not watch child events: $error');
                 notifications.reportChildEventsError(child.id);

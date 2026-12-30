@@ -24,6 +24,7 @@ class ParentNotice {
     required this.createdAt,
     this.isRead = false,
     this.sosAlert,
+    this.zoneEvent,
   });
 
   final String id;
@@ -32,6 +33,7 @@ class ParentNotice {
   final DateTime createdAt;
   final bool isRead;
   final SosAlert? sosAlert;
+  final SafeZoneEvent? zoneEvent;
 
   ParentNotice asRead() => ParentNotice(
     id: id,
@@ -40,6 +42,7 @@ class ParentNotice {
     createdAt: createdAt,
     isRead: true,
     sosAlert: sosAlert,
+    zoneEvent: zoneEvent,
   );
 }
 
@@ -109,6 +112,11 @@ class ParentNotifications extends ChangeNotifier {
     }
     return latest;
   }
+
+  List<SafeZoneEvent> zoneEventsFor(String childId) => [
+    for (final notice in _cloudByChild[childId] ?? const <ParentNotice>[])
+      ?notice.zoneEvent,
+  ]..sort((a, b) => b.at.compareTo(a.at));
 
   List<ParentNotice> get notices => _allNotices.toList()
     ..sort((a, b) {

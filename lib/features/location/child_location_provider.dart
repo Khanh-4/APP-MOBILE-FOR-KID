@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -24,7 +25,7 @@ class ChildPosition {
   );
 
   ({double east, double north}) offsetsTo(ChildPosition other) => (
-    east: (other.longitude - longitude) * _longitudeScale,
+    east: (((other.longitude - longitude + 540) % 360) - 180) * _longitudeScale,
     north: (other.latitude - latitude) * _metersPerDegree,
   );
 
@@ -37,17 +38,32 @@ class ChildPosition {
 @immutable
 class SafeZone {
   const SafeZone({
+    this.id,
     required this.name,
     required this.center,
     required this.radiusMeters,
   });
 
+  final String? id;
   final String name;
   final ChildPosition center;
   final int radiusMeters;
 
   bool contains(ChildPosition position) =>
       center.distanceTo(position) <= radiusMeters;
+}
+
+@immutable
+class ChildLocationFix {
+  const ChildLocationFix(
+    this.position, {
+    required this.at,
+    required this.accuracy,
+  });
+
+  final ChildPosition position;
+  final DateTime at;
+  final double accuracy;
 }
 
 @immutable
@@ -72,24 +88,62 @@ class SosAlert {
 }
 
 class ChildLocationProvider extends ChangeNotifier {
-  ChildLocationProvider({required this.isDemo, this.onZoneEvents})
-    : _position = isDemo ? demoCenter.offset(east: -120, north: 75) : null,
-      _zones = isDemo
-          ? const [
-              SafeZone(name: 'Trường', center: demoCenter, radiusMeters: 180),
-            ]
-          : const [];
+  ChildLocationProvider({
+    required this.isDemo,
+    this.onZoneEvents,
+    Stream<ChildLocationFix?>? locationUpdates,
+    Stream<List<SafeZone>>? zoneUpdates,
+    this.saveZone,
+  }) : _position = isDemo ? demoCenter.offset(east: -120, north: 75) : null,
+       _zones = isDemo
+           ? const [
+               SafeZone(name: 'Trường', center: demoCenter, radiusMeters: 180),
+             ]
+           : const [] {
+    _locationSubscription = locationUpdates?.listen(
+      (fix) {
+        _position = fix?.position;
+        _lastFix = fix;
+        _locationFailed = false;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _locationFailed = true;
+        notifyListeners();
+      },
+    );
+    _zoneSubscription = zoneUpdates?.listen(
+      (zones) {
+        _zones = zones;
+        _zonesFailed = false;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _zonesFailed = true;
+        notifyListeners();
+      },
+    );
+  }
 
   static const demoCenter = ChildPosition(10.8012, 106.7139);
 
   final bool isDemo;
   final ValueChanged<List<SafeZoneEvent>>? onZoneEvents;
+  final Future<void> Function(SafeZone)? saveZone;
+  StreamSubscription<ChildLocationFix?>? _locationSubscription;
+  StreamSubscription<List<SafeZone>>? _zoneSubscription;
+  ChildLocationFix? _lastFix;
+  bool _locationFailed = false;
+  bool _zonesFailed = false;
   ChildPosition? _position;
   SosAlert? _latestSos;
   List<SafeZone> _zones;
   List<SafeZoneEvent> _events = const [];
 
   ChildPosition? get position => _position;
+  ChildLocationFix? get lastFix => _lastFix;
+  bool get usesFirestore => saveZone != null;
+  bool get hasError => _locationFailed || _zonesFailed;
   SosAlert? get latestSos => _latestSos;
 
   SosAlert recordSos({required DateTime at}) {
@@ -108,8 +162,17 @@ class ChildLocationProvider extends ChangeNotifier {
   List<SafeZone> get zones => _zones;
   List<SafeZoneEvent> get events => _events;
 
-  void addZone(SafeZone zone) {
+  Future<void> addZone(SafeZone zone) async {
+    if (saveZone case final save?) {
+      await save(zone);
+      return;
+    }
     _zones = List.unmodifiable([..._zones, zone]);
+    notifyListeners();
+  }
+
+  void updateCloudHistory(List<SafeZoneEvent> events) {
+    _events = events;
     notifyListeners();
   }
 
@@ -141,5 +204,12 @@ class ChildLocationProvider extends ChangeNotifier {
         ? zone.center.offset(east: zone.radiusMeters + 85, north: -35)
         : zone.center.offset(east: -120, north: 75);
     updatePosition(next, at: DateTime.now());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_locationSubscription?.cancel());
+    unawaited(_zoneSubscription?.cancel());
+    super.dispose();
   }
 }
