@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -39,6 +41,9 @@ class _ChildSosButtonState extends State<ChildSosButton> {
         message = position == null
             ? 'Đã gửi SOS. Chưa lấy được vị trí.'
             : 'Đã gửi SOS kèm vị trí.\nVị trí khi gửi: ${position.coordinates}';
+      } on TimeoutException {
+        failed = true;
+        message = 'Chưa có mạng nên SOS chưa tới bố mẹ. Máy sẽ tự gửi khi có mạng lại.';
       } catch (_) {
         failed = true;
         message = 'Chưa gửi được SOS. Kiểm tra kết nối rồi thử lại.';

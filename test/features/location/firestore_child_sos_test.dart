@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidtime/features/location/child_location_provider.dart';
@@ -35,6 +37,36 @@ void main() {
       await reader.watchChild('child', 'Bé An').first,
     );
     expect(inbox.latestUnreadSos('child'), isNull);
+  });
+
+  test('reports a queued alert when the server does not answer', () async {
+    final writes = <Map<String, dynamic>>[];
+    final sender = FirestoreChildSos(
+      firestore: FakeFirebaseFirestore(),
+      locate: () async => null,
+      // Mất mạng: Firestore giữ bản ghi trong máy, Future không bao giờ xong.
+      write: (_, data) {
+        writes.add(data);
+        return Completer<void>().future;
+      },
+      ackTimeout: const Duration(milliseconds: 20),
+    );
+
+    await expectLater(sender.send('child'), throwsA(isA<TimeoutException>()));
+    expect(writes.single['type'], 'sos');
+  });
+
+  test('does not wait forever for the location', () async {
+    final db = FakeFirebaseFirestore();
+    final sender = FirestoreChildSos(
+      firestore: db,
+      // Con chưa trả lời hộp thoại xin quyền vị trí.
+      locate: () => Completer<ChildPosition?>().future,
+      locateTimeout: const Duration(milliseconds: 20),
+    );
+
+    expect(await sender.send('child'), isNull);
+    expect((await db.collection('children/child/events').get()).size, 1);
   });
 
   test('still sends the alert if the location service fails', () async {

@@ -4,6 +4,8 @@ import 'package:kidtime/domain/daily_allowance.dart';
 import 'package:kidtime/features/child/child_home_screen.dart';
 import 'package:kidtime/features/child/child_today.dart';
 import 'package:kidtime/features/child/lock_screen.dart';
+import 'package:kidtime/features/location/child_location_sharing.dart';
+import 'package:kidtime/features/location/child_sos_button.dart';
 
 void main() {
   const today = ChildToday(
@@ -108,6 +110,58 @@ void main() {
       expect(find.textContaining('chưa đặt giới hạn'), findsOneWidget);
     },
   );
+
+  // Chia sẻ vị trí (FR-13) và SOS (FR-14) giữ trạng thái trong widget: bị dựng
+  // lại là việc theo dõi GPS dừng mà con và bố mẹ không biết.
+  testWidgets('SOS and location sharing survive rule changes and scrolling', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<void> pump({bool paused = false, int apps = 0}) => tester.pumpWidget(
+      MaterialApp(
+        home: ChildHomeScreen(
+          today: ChildToday(
+            childName: 'An',
+            paused: paused,
+            allowance: DailyAllowance(
+              limitMinutes: 120,
+              usedMinutes: 5,
+              apps: [
+                for (var i = 0; i < apps; i++)
+                  AppAllowance(
+                    appName: 'App $i',
+                    usedMinutes: 1,
+                    limitMinutes: 30,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Element element(Type type) =>
+        tester.element(find.byType(type, skipOffstage: false));
+
+    await pump();
+    final sos = element(ChildSosButton);
+    final sharing = element(ChildLocationSharing);
+
+    await pump(paused: true);
+    expect(sos.mounted && sharing.mounted, isTrue, reason: 'paused');
+
+    await pump(apps: 12);
+    expect(sos.mounted && sharing.mounted, isTrue, reason: 'app limits');
+
+    await tester.ensureVisible(
+      find.byType(ChildSosButton, skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(sos.mounted && sharing.mounted, isTrue, reason: 'scrolling');
+  });
 
   testWidgets('shows a spinner until the provider has data', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ChildHomeScreen()));
