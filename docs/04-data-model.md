@@ -7,7 +7,7 @@
 ```
 users/{uid}                              # phụ huynh
   displayName, email, createdAt
-  pinHash                                # PIN phụ huynh (băm), dùng cho FR-17
+  pinHash                                # bản kiểm tra PIN (PBKDF2 + salt), dùng cho FR-17
 
 pairCodes/{code}                         # mã QR liên kết, sống 10 phút
   parentUid, childId, expiresAt, deviceUid?   # deviceUid do máy con ghi khi quét
@@ -26,6 +26,9 @@ children/{childId}/rules/current         # FR-07, FR-08
   bonus: {date: "2026-12-11", minutes: 15}     # thêm giờ được duyệt hôm nay
   approvedApps: ["..."]                  # FR-12
   updatedAt
+
+children/{childId}/rules/security       # FR-17
+  pinHash                                # bản đồng bộ, chỉ PH ghi, máy con đã ghép được đọc
 
 children/{childId}/usage/{yyyy-MM-dd}    # FR-05, FR-06, FR-15
   totalMin
