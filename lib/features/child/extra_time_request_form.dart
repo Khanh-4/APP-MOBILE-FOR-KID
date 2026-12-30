@@ -77,6 +77,7 @@ class _ExtraTimeRequestFormState extends State<ExtraTimeRequestForm> {
   Widget _buildCompose() {
     const options = ExtraTimeRequestForm.minuteOptions;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -141,9 +142,12 @@ class _ExtraTimeRequestFormState extends State<ExtraTimeRequestForm> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Đã gửi! Đang chờ bố mẹ…',
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,

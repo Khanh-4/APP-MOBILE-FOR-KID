@@ -65,6 +65,25 @@ void main() {
     expect(find.textContaining('Thêm 30 phút'), findsOneWidget);
   });
 
+  testWidgets('the request sheet is full width and only as tall as needed', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final screen = tester.getSize(find.byType(ChildHomeScreen));
+
+    await tester.tap(find.text('Xin bố mẹ thêm giờ'));
+    await tester.pumpAndSettle();
+    final compose = tester.getSize(find.byType(BottomSheet));
+    expect(compose.width, screen.width);
+    expect(compose.height, lessThan(screen.height * 0.6));
+
+    await tester.tap(find.text('Gửi cho bố mẹ'));
+    await tester.pumpAndSettle();
+    final waiting = tester.getSize(find.byType(BottomSheet));
+    expect(waiting.width, screen.width);
+    expect(waiting.height, lessThan(compose.height));
+  });
+
   testWidgets(
     'shows the pause banner and minutes used when there is no limit',
     (tester) async {
