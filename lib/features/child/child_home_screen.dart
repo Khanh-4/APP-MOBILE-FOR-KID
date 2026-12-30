@@ -38,39 +38,46 @@ class ChildHomeScreen extends StatelessWidget {
       data: AppTheme.child(),
       child: Scaffold(
         body: SafeArea(
-          child: ListView(
+          // Không dùng ListView: nó huỷ mục bị cuộn khuất, làm việc chia sẻ vị
+          // trí (FR-13) dừng theo.
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-            children: [
-              _Greeting(name: today.childName),
-              const SizedBox(height: 20),
-              if (today.paused) ...[
-                const _PausedBanner(),
-                const SizedBox(height: 14),
-              ],
-              _RemainingCard(
-                allowance: allowance,
-                hasDailyLimit: today.hasDailyLimit,
-              ),
-              const SizedBox(height: 14),
-              for (final app in allowance.apps.where((a) => a.hasLimit)) ...[
-                _AppRow(app: app),
-                const SizedBox(height: 10),
-              ],
-              const SizedBox(height: 6),
-              const _AskMoreButton(),
-              const SizedBox(height: 12),
-              const ChildSosButton(),
-              const ChildLocationSharing(),
-              const SizedBox(height: 18),
-              const ChildSettingsEntry(),
-              // Lối tắt cho nhóm kiểm tra UsageStats thật; bản release không có.
-              if (kDebugMode)
-                TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.usageSpike),
-                  child: const Text('[Debug] Xem số phút thật'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Greeting(name: today.childName),
+                const SizedBox(height: 20),
+                if (today.paused) ...[
+                  const _PausedBanner(),
+                  const SizedBox(height: 14),
+                ],
+                _RemainingCard(
+                  allowance: allowance,
+                  hasDailyLimit: today.hasDailyLimit,
                 ),
-            ],
+                const SizedBox(height: 14),
+                for (final app in allowance.apps.where((a) => a.hasLimit)) ...[
+                  _AppRow(app: app),
+                  const SizedBox(height: 10),
+                ],
+                const SizedBox(height: 6),
+                const _AskMoreButton(),
+                const SizedBox(height: 12),
+                // Cần key: biểu ngữ tạm dừng và các dòng app phía trên thêm bớt
+                // theo luật, không có key thì hai mục này bị dựng lại.
+                const ChildSosButton(key: ValueKey('sos')),
+                const ChildLocationSharing(key: ValueKey('location')),
+                const SizedBox(height: 18),
+                const ChildSettingsEntry(),
+                // Lối tắt cho nhóm kiểm tra UsageStats thật; bản release không có.
+                if (kDebugMode)
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(AppRoutes.usageSpike),
+                    child: const Text('[Debug] Xem số phút thật'),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
