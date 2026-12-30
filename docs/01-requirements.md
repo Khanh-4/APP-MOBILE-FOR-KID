@@ -30,7 +30,7 @@
 | FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
 | FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Đã làm: đọc 14 ngày `usage` từ Firestore; ngày thiếu số liệu hiện "—", tuần nào chưa có số liệu thì báo chưa so sánh được |
 | FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 45 phút hoặc tắt/bật lại quyền | PH | Must | Trân | Hộp thông báo đọc `events` từ Firestore và lưu đã đọc. Mất kết nối dựa trên `lastSeen`. Còn nối các nguồn sự kiện sắp hết giờ, yêu cầu, SOS và vùng an toàn vào hộp thông báo. |
-| FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | Có giao diện, chạy với dữ liệu mẫu (bản Fake); chưa nối Firestore |
+| FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | PIN đã nối Firestore. Máy phụ huynh Android xác thực bằng vân tay khi mở phiên mới nếu đã bật tùy chọn. |
 
 Ưu tiên theo MoSCoW: **Must** (bắt buộc cho demo) → **Should** → **Could**. Báo cáo cần 8–15 dòng: có thể gộp FR-01/02 và FR-03/04 khi lập bảng.
 

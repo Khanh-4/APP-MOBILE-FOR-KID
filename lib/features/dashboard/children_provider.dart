@@ -10,6 +10,7 @@ import '../location/child_location_provider.dart';
 import '../reports/firestore_usage_report.dart';
 import '../reports/usage_report.dart';
 import '../settings/firestore_parent_notifications.dart';
+import '../settings/firestore_pin_store.dart';
 import '../settings/parent_notifications.dart';
 import '../settings/security_settings.dart';
 import 'child_usage_today.dart';
@@ -55,7 +56,12 @@ class ChildrenProvider extends ChangeNotifier {
       isDemo: _isDemoParent,
       markSeen: _firestoreNotifications?.markSeen,
     );
-    security = SecuritySettings(isDemo: _isDemoParent);
+    final realSecurity = _repository is FirestoreChildRepository;
+    security = SecuritySettings(
+      isDemo: _isDemoParent,
+      parentUid: realSecurity ? parentUid : null,
+      pinStore: realSecurity ? FirestorePinStore() : null,
+    );
     if (_repository is! FakeChildRepository || _firestoreUsage != null) {
       _offlineTimer = Timer.periodic(const Duration(minutes: 1), (_) {
         _checkOfflineChildren();
@@ -302,6 +308,7 @@ class ChildrenProvider extends ChangeNotifier {
   void _onData(List<ChildProfile> children) {
     _children = children;
     _syncEventWatches(children);
+    security.setChildren(children.map((child) => child.id));
     _syncUsageWatches(children);
     _checkOfflineChildren();
     _isLoading = false;
