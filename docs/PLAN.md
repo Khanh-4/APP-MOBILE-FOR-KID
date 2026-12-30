@@ -8,7 +8,7 @@ Học phần: Lập trình trên thiết bị di động (CMP177)
 | 2 | Lê Lương Đại Hợp | 2380600761 |
 | 3 | Nguyễn Bảo Trân | 2380602295 |
 
-> Bản kế hoạch, chưa có code. Các mục đánh dấu **[CẦN CHỐT]** cần cả nhóm quyết định trong buổi họp đầu.
+> Bản kế hoạch ban đầu, giữ lại để tham khảo. Tiến độ thật và việc tiếp theo nằm trong [`STATUS.md`](STATUS.md).
 
 ---
 
