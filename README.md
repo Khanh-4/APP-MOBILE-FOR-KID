@@ -36,9 +36,9 @@ Project đang ở giai đoạn giữa. Phía phụ huynh đã dùng Firebase th�
 | App mới cài trên máy con bị khoá tới khi phụ huynh duyệt | Đã làm: service tự gửi yêu cầu lên phụ huynh ngay lúc cài app; phụ huynh Đồng ý thì máy con mở khoá (đã thử trên hai emulator). Chỉ tính app không phải app hệ thống, cài sau lần đầu bật giám sát. Bị từ chối thì con bấm "Xin bố mẹ lại" trên màn khoá (chỉ gửi được khi yêu cầu trước đã có trả lời) |
 | Thống kê 7 ngày, theo ứng dụng, so sánh với tuần trước | Đã làm, đọc số liệu 14 ngày gần nhất từ Firestore (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
 | Hộp thông báo của phụ huynh | Làm một phần: hiện máy con tắt hoặc bật lại quyền (đọc Firestore, nhớ đã đọc; người làm đã thử trên hai emulator) và máy con mất kết nối quá 45 phút. SOS và vào, ra vùng an toàn cũng hiện ở đây. Chỉ thấy khi mở app, chưa có thông báo đẩy. Chưa có cảnh báo sắp hết giờ và yêu cầu mới |
-| PIN khoá cài đặt máy con, mở app phụ huynh bằng vân tay | Đã làm: PIN lưu dạng băm trên Firestore và đồng bộ sang máy con; vân tay chỉ có trên Android và chỉ hỏi khi mở phiên mới (người làm đã thử trên hai emulator, chưa thử trên máy thật) |
-| SOS kèm vị trí | Đã làm: máy con gửi lên Firestore, không lấy được vị trí vẫn gửi; mất mạng thì báo cho con và tự gửi khi có mạng lại. Chưa thử gửi SOS mới giữa hai máy sau khi gộp |
-| Bản đồ vị trí và vùng an toàn | Đã làm: xem vị trí gần nhất trên OpenStreetMap, tạo vùng an toàn, lịch sử vào và ra vùng. Con phải tự bấm chia sẻ và bấm lại sau khi mở lại app. Chưa thử đi qua ranh giới vùng trên máy thật |
+| PIN khoá cài đặt máy con, mở app phụ huynh bằng vân tay | Đã làm: PIN lưu dạng băm trên Firestore và đồng bộ sang máy con; vân tay chỉ có trên Android và chỉ hỏi khi mở phiên mới (người làm đã thử trên hai emulator). Nhập PIN sai và đúng đã thử trên điện thoại thật; vân tay chưa thử trên máy thật |
+| SOS kèm vị trí | Đã làm: máy con gửi lên Firestore, không lấy được vị trí vẫn gửi; mất mạng thì báo cho con và tự gửi khi có mạng lại. Đã thử từ điện thoại thật sang emulator phụ huynh ngày 30/12/2026, cả khi mất mạng |
+| Bản đồ vị trí và vùng an toàn | Đã làm: xem vị trí gần nhất trên OpenStreetMap, tạo vùng an toàn, lịch sử vào và ra vùng. Con phải tự bấm chia sẻ và bấm lại sau khi mở lại app. Đã thử chia sẻ vị trí từ điện thoại thật, vẫn chạy khi phụ huynh Tạm dừng rồi mở lại; chưa thử đi qua ranh giới vùng trên máy thật |
 
 Danh sách 15 chức năng dự kiến và lộ trình nằm trong [`docs/PLAN.md`](docs/PLAN.md).
 
