@@ -39,11 +39,11 @@ Xếp theo thứ tự nên làm trước.
 
 - [ ] NFR-05: đo pin trọn một ngày dùng bình thường.
 - [ ] NFR-03: thử màn khóa của app bị chặn ngay sau khi khởi động lại máy.
-- [ ] FR-05: chu kỳ đồng bộ đang là 2 phút, yêu cầu ghi 1 phút. Chọn sửa code hoặc sửa yêu cầu.
+- [x] FR-05: chu kỳ đồng bộ đã đổi từ 2 phút xuống 1 phút như yêu cầu.
 
 ### Cả nhóm
 
-- [ ] Nộp link video demo trước 12:00 ngày 31/12/2026.
+- [x] Nộp link video demo trước 12:00 ngày 31/12/2026.
 - [ ] Chụp màn hình cho báo cáo và đánh dấu trong [`06-screens.md`](06-screens.md).
 - [ ] Hỏi giảng viên ngày buổi học cuối (mốc tính 3 tuần commit) và quy định dùng AI.
 - [ ] Xóa các hồ sơ con dùng để thử trong Firebase Console, cả mục con như `location` và `events` vì có tọa độ thật. Xóa hồ sơ không tự xóa mục con.
