@@ -30,7 +30,7 @@ Xếp theo thứ tự nên làm trước.
 
 ### Hợp
 
-- [ ] [Issue 29](https://github.com/Khanh-4/APP-MOBILE-FOR-KID/issues/29): liên kết lại máy cho hồ sơ con đã có. Hiện con đổi máy hoặc xóa dữ liệu app thì phải tạo hồ sơ mới.
+- [x] [Issue 29](https://github.com/Khanh-4/APP-MOBILE-FOR-KID/issues/29): liên kết lại máy cho hồ sơ con đã có (màn Luật, mục "Máy của con"). Chưa thử trên máy thật.
 - [ ] Thông báo yêu cầu mới trên dashboard không tự ẩn: thêm `persist: false` cho `SnackBar` trong `requests_button.dart`.
 - [ ] Sửa câu hướng dẫn ở màn Thêm con (`add_child_screen.dart:78`): máy của con quét mã, không phải phụ huynh.
 - [ ] FR-01: thử đăng nhập Google trên máy thật (cần SHA-1 của từng máy trong Firebase, xem README).
@@ -52,5 +52,7 @@ Xếp theo thứ tự nên làm trước.
 
 - Con xóa dữ liệu hoặc gỡ KidTime thì thoát mọi giới hạn. Phụ huynh chỉ thấy máy mất kết nối sau 45 phút.
 - Từ lúc bật máy tới khi service chạy lại (khoảng 40 giây sau khi mở khóa), KidTime chưa chặn được app nào.
+- Sau khi liên kết máy khác, máy cũ không tự về màn quét mã: nó vẫn khóa theo luật đã lưu cuối cùng nhưng không nhận luật mới. Muốn dùng lại máy cũ thì xóa dữ liệu app.
+- Đổi sang điện thoại mới giữa ngày thì số phút đã dùng của hôm đó tính theo máy mới. Các ngày trước giữ nguyên.
 - Con phải tự bấm chia sẻ vị trí, và bấm lại sau khi mở lại app.
 - Thông báo cho phụ huynh chỉ hiện khi app đang mở, chưa có thông báo đẩy.

@@ -155,19 +155,27 @@ class _Paired extends StatelessWidget {
           Text(device, style: const TextStyle(color: AppColors.textMuted)),
         ],
         const SizedBox(height: 32),
-        FilledButton(
-          onPressed: () => Navigator.pushReplacementNamed(
-            context,
-            AppRoutes.childRules,
-            arguments: state.child,
+        // Liên kết lại thì màn Luật đã ở ngay bên dưới, chỉ cần quay về.
+        if (state.child.isPaired)
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Xong'),
+          )
+        else ...[
+          FilledButton(
+            onPressed: () => Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.childRules,
+              arguments: state.pairedChild,
+            ),
+            child: const Text('Đặt luật cho con'),
           ),
-          child: const Text('Đặt luật cho con'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Về trang chính'),
-        ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Về trang chính'),
+          ),
+        ],
       ],
     );
   }

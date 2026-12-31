@@ -34,7 +34,7 @@ class ParentPairingProvider extends ChangeNotifier {
 
   ParentPairingStatus _status = ParentPairingStatus.creating;
   PairCode? _code;
-  String? _pairedDeviceName;
+  ChildProfile? _pairedChild;
   String? _errorMessage;
   StreamSubscription<PairCode?>? _subscription;
   Timer? _ticker;
@@ -42,7 +42,10 @@ class ParentPairingProvider extends ChangeNotifier {
 
   ParentPairingStatus get status => _status;
   PairCode? get code => _code;
-  String? get pairedDeviceName => _pairedDeviceName;
+
+  /// Hồ sơ con kèm máy vừa liên kết; `null` khi chưa xong.
+  ChildProfile? get pairedChild => _pairedChild;
+  String? get pairedDeviceName => _pairedChild?.deviceName;
   String? get errorMessage => _errorMessage;
 
   /// Thời gian còn lại của mã (không âm).
@@ -83,7 +86,10 @@ class ParentPairingProvider extends ChangeNotifier {
     _setStatus(ParentPairingStatus.completing);
     try {
       await _repository.completePairing(code);
-      _pairedDeviceName = code.deviceName;
+      _pairedChild = child.copyWith(
+        deviceUid: code.deviceUid,
+        deviceName: code.deviceName,
+      );
       await _stop(deleteCode: false);
       _setStatus(ParentPairingStatus.paired);
     } catch (e) {

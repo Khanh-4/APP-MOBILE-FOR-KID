@@ -113,6 +113,41 @@ void main() {
       });
     });
 
+    test('pairing another device keeps the rules and usage history', () async {
+      final child = db.collection('children').doc('c1');
+      await child.update({'deviceUid': 'old', 'deviceName': 'Samsung A15'});
+      final rules = {
+        'blockedApps': ['com.zhiliaoapp.musically'],
+      };
+      await child.collection('rules').doc('current').set(rules);
+      await child.collection('usage').doc('2026-12-30').set({'totalMin': 90});
+
+      final code = await repo.createCode(parentUid: 'p1', childId: 'c1');
+      expect(
+        await repo.isPairedWith(childId: 'c1', deviceUid: 'old'),
+        isTrue,
+        reason: 'creating a code must not unlink the old device',
+      );
+      final claimed = await repo.claimCode(
+        code: code.code,
+        deviceUid: 'new',
+        deviceName: 'Xiaomi',
+      );
+      await repo.completePairing(claimed);
+
+      final data = (await child.get()).data()!;
+      expect(data['deviceUid'], 'new');
+      expect(data['deviceName'], 'Xiaomi');
+      expect(data['name'], 'An');
+      expect(await repo.isPairedWith(childId: 'c1', deviceUid: 'old'), isFalse);
+      expect(
+        (await child.collection('rules').doc('current').get()).data(),
+        rules,
+      );
+      final usage = await child.collection('usage').doc('2026-12-30').get();
+      expect(usage.data(), {'totalMin': 90});
+    });
+
     test('full pairing flow assigns the device and deletes the code', () async {
       final code = await repo.createCode(parentUid: 'p1', childId: 'c1');
       expect(PairCode.parse(code.code), code.code);
