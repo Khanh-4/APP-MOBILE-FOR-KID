@@ -31,7 +31,7 @@ Xếp theo thứ tự nên làm trước.
 ### Hợp
 
 - [ ] [Issue 29](https://github.com/Khanh-4/APP-MOBILE-FOR-KID/issues/29): liên kết lại máy cho hồ sơ con đã có. Hiện con đổi máy hoặc xóa dữ liệu app thì phải tạo hồ sơ mới.
-- [ ] Thông báo yêu cầu mới trên dashboard không tự ẩn: thêm `persist: false` cho `SnackBar` trong `requests_button.dart`.
+- [x] Thông báo yêu cầu mới trên dashboard không tự ẩn: thêm `persist: false` cho `SnackBar` trong `requests_button.dart`.
 - [ ] Sửa câu hướng dẫn ở màn Thêm con (`add_child_screen.dart:78`): máy của con quét mã, không phải phụ huynh.
 - [ ] FR-01: thử đăng nhập Google trên máy thật (cần SHA-1 của từng máy trong Firebase, xem README).
 
