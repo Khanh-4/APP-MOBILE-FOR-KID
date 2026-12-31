@@ -29,6 +29,7 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<ChildLocationProvider>();
     final position = state.position;
+    final updatedAt = state.lastFix?.at.toLocal();
     final theme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
@@ -79,10 +80,11 @@ class _ChildLocationScreenState extends State<ChildLocationScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            if (state.lastFix case final fix?) ...[
-              Text('Vị trí gần nhất: ${fix.position.coordinates}'),
+            if (updatedAt != null) ...[
+              Text('Vị trí gần nhất: ${position.coordinates}'),
               Text(
-                'Cập nhật lúc ${TimeOfDay.fromDateTime(fix.at.toLocal()).format(context)}',
+                'Cập nhật lúc ${TimeOfDay.fromDateTime(updatedAt).format(context)}'
+                ' · ${updatedAt.day}/${updatedAt.month}/${updatedAt.year}',
                 style: theme.bodySmall,
               ),
               const SizedBox(height: 8),

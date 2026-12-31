@@ -20,28 +20,44 @@ class FirestoreDashboardUsage {
       Map<String, dynamic>? usage;
       var receivedUsage = false;
       Rules? rules;
+      var usageIsLocal = true;
+      var rulesAreLocal = true;
 
       void emit() {
         final currentRules = rules;
         if (!receivedUsage || currentRules == null) return;
-        controller.add(_toUsage(usage, currentRules, day, dayKey));
+        controller.add(
+          _toUsage(
+            usage,
+            currentRules,
+            day,
+            dayKey,
+            usageIsLocal || rulesAreLocal,
+          ),
+        );
       }
 
       final usageSubscription = child
           .collection('usage')
           .doc(dayKey)
-          .snapshots()
+          .snapshots(includeMetadataChanges: true)
           .listen((snapshot) {
             usage = snapshot.data();
             receivedUsage = true;
+            usageIsLocal =
+                snapshot.metadata.isFromCache ||
+                snapshot.metadata.hasPendingWrites;
             emit();
           }, onError: controller.addError);
       final rulesSubscription = child
           .collection('rules')
           .doc('current')
-          .snapshots()
+          .snapshots(includeMetadataChanges: true)
           .listen((snapshot) {
             rules = Rules.fromMap(snapshot.data() ?? const {});
+            rulesAreLocal =
+                snapshot.metadata.isFromCache ||
+                snapshot.metadata.hasPendingWrites;
             emit();
           }, onError: controller.addError);
       controller.onCancel = () async {
@@ -58,6 +74,7 @@ class FirestoreDashboardUsage {
     Rules rules,
     DateTime day,
     String dayKey,
+    bool isFromCache,
   ) {
     final total = parseTotalMinutes(data?['totalMin']);
     if (total == null) return null;
@@ -67,6 +84,7 @@ class FirestoreDashboardUsage {
     return ChildUsageToday(
       totalMinutes: total,
       allowedMinutes: limit == null ? null : limit + bonus,
+      isFromCache: isFromCache,
       apps: parseApps(data?['apps']),
     );
   }

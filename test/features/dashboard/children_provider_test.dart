@@ -288,6 +288,16 @@ void main() {
       final report = await loader!().first;
       expect(report.current.totalMinutes, 25);
       expect(report.current.apps.single.name, 'Clock');
+
+      final usageDoc = childDoc.collection('usage').doc('2026-12-24');
+      await usageDoc.update({'totalMin': 55});
+      await pumpEventQueue();
+      expect(provider.notifications.notices.single.message, contains('5 phút'));
+      provider.notifications.markAllRead();
+      await usageDoc.update({'totalMin': 57});
+      await pumpEventQueue();
+      expect(provider.notifications.notices, hasLength(1));
+      expect(provider.notifications.unreadCount, 0);
     },
   );
 }

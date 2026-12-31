@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/models/child_request.dart';
 import '../location/child_location_provider.dart';
 
 enum ParentNoticeType {
@@ -131,6 +132,41 @@ class ParentNotifications extends ChangeNotifier {
     if (_byId.containsKey(notice.id)) return;
     _byId[notice.id] = notice;
     notifyListeners();
+  }
+
+  void recordNearLimit({
+    required String childId,
+    required String childName,
+    required int remainingMinutes,
+    required int allowedMinutes,
+    required DateTime now,
+  }) {
+    if (remainingMinutes < 1 || remainingMinutes > 5) return;
+    add(
+      ParentNotice(
+        id: 'near-limit:$childId:${ChildRequest.dayKey(now)}:$allowedMinutes',
+        type: ParentNoticeType.nearLimit,
+        message: '$childName còn $remainingMinutes phút sử dụng hôm nay.',
+        createdAt: now,
+      ),
+    );
+  }
+
+  void recordRequest(ChildRequest request, String childName) {
+    final at = request.createdAt;
+    if (isDemo || !request.isPending || at == null) return;
+    final message = switch (request.type) {
+      RequestType.extraTime => '$childName xin thêm ${request.minutes} phút.',
+      RequestType.newApp => '$childName muốn dùng ${request.appLabel}.',
+    };
+    add(
+      ParentNotice(
+        id: 'request:${request.childId}:${request.id}',
+        type: ParentNoticeType.request,
+        message: message,
+        createdAt: at,
+      ),
+    );
   }
 
   void updateChildEvents(String childId, List<ParentNotice> notices) {

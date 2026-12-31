@@ -22,10 +22,12 @@ class ChildUsageToday {
     required this.totalMinutes,
     required Iterable<AppUsage> apps,
     this.allowedMinutes,
+    this.isFromCache = false,
   }) : apps = List.unmodifiable(apps);
 
   final int totalMinutes;
   final int? allowedMinutes;
+  final bool isFromCache;
   final List<AppUsage> apps;
 
   int? get remainingMinutes {
@@ -49,9 +51,14 @@ class ChildUsageToday {
       other is ChildUsageToday &&
       other.totalMinutes == totalMinutes &&
       other.allowedMinutes == allowedMinutes &&
+      other.isFromCache == isFromCache &&
       listEquals(other.apps, apps);
 
   @override
-  int get hashCode =>
-      Object.hash(totalMinutes, allowedMinutes, Object.hashAll(apps));
+  int get hashCode => Object.hash(
+    totalMinutes,
+    allowedMinutes,
+    isFromCache,
+    Object.hashAll(apps),
+  );
 }
