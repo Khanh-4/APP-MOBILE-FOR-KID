@@ -8,10 +8,10 @@ package com.kidtime.kidtime
 object CloudSync {
 
     /**
-     * Ghi tối đa mỗi 2 phút khi máy đang được dùng: dashboard trễ không quá 2 phút,
-     * mà 8 giờ dùng máy chỉ tốn khoảng 480 lượt ghi (gói miễn phí: 20.000/ngày).
+     * Ghi mỗi phút khi máy đang được dùng (FR-05). Mỗi lần ghi hai document, nên
+     * 8 giờ dùng máy tốn khoảng 960 lượt ghi (gói miễn phí: 20.000/ngày).
      */
-    const val INTERVAL_MS = 2 * 60_000L
+    const val INTERVAL_MS = 60_000L
 
     /**
      * Có ghi ở tick này không. Lần đầu ([lastSyncAt] = 0) ghi ngay để phụ huynh

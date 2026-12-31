@@ -56,6 +56,28 @@ void main() {
     expect(writes.single['type'], 'sos');
   });
 
+  test('reports success when the same queued SOS is acknowledged', () async {
+    final acknowledgement = Completer<void>();
+    final queued = Completer<void>();
+    var writes = 0;
+    const position = ChildPosition(10.7815, 106.6992);
+    final sender = FirestoreChildSos(
+      firestore: FakeFirebaseFirestore(),
+      locate: () async => position,
+      write: (_, _) {
+        writes++;
+        return acknowledgement.future;
+      },
+      ackTimeout: Duration.zero,
+    );
+
+    final result = sender.send('child', onQueued: queued.complete);
+    await queued.future;
+    acknowledgement.complete();
+    expect(await result, same(position));
+    expect(writes, 1);
+  });
+
   test('does not wait forever for the location', () async {
     final db = FakeFirebaseFirestore();
     final sender = FirestoreChildSos(

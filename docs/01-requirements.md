@@ -18,7 +18,7 @@
 | FR-02 | Tài khoản | Lần đầu mở app, chọn vai trò máy (Phụ huynh / Trẻ em); vai trò lưu cục bộ | Cả hai | Must | Hợp | Đã làm |
 | FR-03 | Liên kết | PH tạo hồ sơ con (tên, tuổi, avatar) và sinh mã QR liên kết có hạn 10 phút; máy con quét để liên kết | Cả hai | Must | Hợp | Đã làm (avatar chọn từ bộ có sẵn); đã quét QR bằng camera điện thoại thật. Liên kết lại máy mới cho hồ sơ cũ từ màn Luật (issue 29), chưa thử trên máy thật |
 | FR-04 | Liên kết | Máy con hướng dẫn cấp từng quyền Android, kiểm tra lại trạng thái quyền mỗi lần mở app | Trẻ | Must | Khánh | Đã làm: hướng dẫn từng quyền (dữ liệu sử dụng, hiển thị trên app khác, thông báo, chạy nền), kiểm tra lại mỗi lần mở app |
-| FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Đã làm: service chạy nền ghi số phút hôm nay theo app, pin, lần online cuối lên `children/{id}/usage/{ngày}`, kể cả khi app đã đóng. Chu kỳ là 2 phút, chưa đạt 1 phút như yêu cầu |
+| FR-05 | Giám sát | Máy con thu thập thời gian dùng từng app và đồng bộ lên Firestore tối thiểu mỗi 1 phút khi có mạng | Trẻ | Must | Khánh | Đã làm: service chạy nền ghi số phút hôm nay theo app, pin, lần online cuối lên `children/{id}/usage/{ngày}`, kể cả khi app đã đóng. Khi máy đang được dùng thì ghi mỗi phút; đã thử trên điện thoại thật |
 | FR-06 | Giám sát | Dashboard PH: tổng thời gian hôm nay, thời gian còn lại, top 5 app, pin, lần online cuối | PH | Must | Trân | Đã làm: đọc realtime `usage/{ngày}` (tổng thời gian, top 5 app), `rules/current` (thời gian còn lại, gồm giờ được duyệt thêm), pin và lần online cuối từ hồ sơ con |
 | FR-07 | Luật | PH đặt giới hạn tổng/ngày (có thể khác nhau theo thứ trong tuần), giới hạn theo app, chặn hẳn app | PH | Must | Hợp | Đã làm: PH lưu Firestore; service máy con nghe `rules/current` realtime và áp luật, kể cả khi app đã đóng |
 | FR-08 | Luật | PH đặt lịch khung giờ cấm (giờ ngủ, giờ học), lặp theo thứ trong tuần | PH | Must | Hợp | Đã làm: PH lưu Firestore; máy con khoá trong khung giờ cấm, kể cả khi app đã đóng |
@@ -29,7 +29,7 @@
 | FR-13 | Vị trí | PH xem vị trí hiện tại của con trên bản đồ; tạo vùng an toàn (tâm + bán kính); nhận thông báo khi con vào/ra vùng | PH | Should | Trân | Đã làm: máy con bật chia sẻ vị trí trong app; phụ huynh xem bản đồ, lưu vùng an toàn và nhận sự kiện vào/ra qua Firestore. Đã thử chia sẻ từ điện thoại thật, chưa thử đi qua ranh giới vùng |
 | FR-14 | Vị trí | Con bấm SOS: gửi cảnh báo kèm vị trí, PH nhận thông báo ưu tiên cao | Cả hai | Should | Trân | Đã làm: máy con gửi SOS qua Firestore, kèm tọa độ nếu lấy được, mất mạng thì tự gửi khi có mạng lại; phụ huynh thấy cảnh báo ưu tiên cao trên dashboard và hộp thông báo khi mở app. Đã thử từ điện thoại thật |
 | FR-15 | Thống kê | Biểu đồ theo ngày (7 ngày) và theo app; so sánh với tuần trước | PH | Must | Trân | Đã làm: đọc 14 ngày `usage` từ Firestore; ngày thiếu số liệu hiện "—", tuần nào chưa có số liệu thì báo chưa so sánh được |
-| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 45 phút hoặc tắt/bật lại quyền | PH | Must | Trân | Làm một phần: hộp thông báo hiện SOS, vào/ra vùng an toàn, tắt/bật lại quyền (đọc `events`, nhớ đã đọc) và mất kết nối (dựa trên `lastSeen`). Còn thiếu sắp hết giờ và yêu cầu mới (yêu cầu mới hiện chỉ báo ở nút trên dashboard) |
+| FR-16 | Thông báo | PH nhận thông báo: con sắp hết giờ, có yêu cầu mới, SOS, ra/vào vùng an toàn, máy con mất kết nối > 45 phút hoặc tắt/bật lại quyền | PH | Must | Trân | Đã làm trong app: hộp thông báo đọc `events` để hiện SOS, vào/ra vùng an toàn và tắt/bật lại quyền. App báo mất kết nối từ `lastSeen`, báo sắp hết giờ từ dữ liệu sử dụng đã đồng bộ khi còn 1–5 phút, và hiện yêu cầu chờ duyệt. Hai thông báo mới giữ trạng thái đã đọc trong phiên mở app. |
 | FR-17 | Bảo mật | Vào phần cài đặt trên máy con phải nhập PIN phụ huynh; app PH có thể mở bằng vân tay | Cả hai | Must | Trân | Đã làm: PIN đặt ở máy phụ huynh, đồng bộ sang máy con; đã thử nhập sai và đúng trên điện thoại thật. Máy phụ huynh Android xác thực bằng vân tay khi mở phiên mới nếu đã bật tùy chọn, chưa thử trên máy thật |
 
 Ưu tiên theo MoSCoW: **Must** (bắt buộc cho demo) → **Should** → **Could**. Báo cáo cần 8–15 dòng: có thể gộp FR-01/02 và FR-03/04 khi lập bảng.
@@ -75,4 +75,6 @@ Thử ngày 28/12/2026 trên cùng máy Xiaomi và cùng bản debug, một lầ
 | Nhận luật từ Firestore | 19:27:11 |
 | App phụ huynh thấy máy con | online lúc 19:38, có pin và số phút đã dùng |
 
-Giới hạn: từ lúc bật máy tới khi service chạy lại, KidTime chưa chặn được app nào. Chưa thử màn khoá của app bị chặn ngay sau khi khởi động.
+Giới hạn: từ lúc bật máy tới khi service chạy lại, KidTime chưa chặn được app nào.
+
+Thử lại ngày 31/12/2026 trên cùng máy với bản release, một lần: chặn YouTube, khởi động lại máy, mở YouTube ngay sau khi mở khoá và không mở KidTime. Màn khoá hiện sau 32 giây, cùng lúc service chạy lại. Trước khi khởi động lại, màn khoá hiện trong khoảng 1 giây sau khi mở YouTube.
