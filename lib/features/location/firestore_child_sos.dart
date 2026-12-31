@@ -29,16 +29,19 @@ class FirestoreChildSos {
   /// Resolves after Firestore acknowledges the write. Missing GPS must not
   /// prevent an alert from reaching the parent.
   ///
-  /// Throws [TimeoutException] when the server does not answer in time, as when
-  /// offline. The alert stays queued on the device and is sent on reconnection.
-  Future<ChildPosition?> send(String childId) async {
+  /// If the acknowledgement times out, [onQueued] can show a waiting state
+  /// while the same write stays queued. Without it, the timeout is reported.
+  Future<ChildPosition?> send(
+    String childId, {
+    void Function()? onQueued,
+  }) async {
     ChildPosition? position;
     try {
       position = await _locate().timeout(locateTimeout);
     } catch (_) {
       // The location service can be disabled or fail to obtain a fix.
     }
-    await (_write ?? _addEvent)(childId, {
+    final write = (_write ?? _addEvent)(childId, {
       'type': 'sos',
       'createdAt': FieldValue.serverTimestamp(),
       'seen': false,
@@ -46,7 +49,14 @@ class FirestoreChildSos {
         'lat': position.latitude,
         'lng': position.longitude,
       },
-    }).timeout(ackTimeout);
+    });
+    try {
+      await write.timeout(ackTimeout);
+    } on TimeoutException {
+      if (onQueued == null) rethrow;
+      onQueued();
+      await write;
+    }
     return position;
   }
 

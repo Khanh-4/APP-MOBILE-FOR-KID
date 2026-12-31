@@ -266,6 +266,54 @@ void main() {
     expect(find.text('12 phút'), findsOneWidget);
   });
 
+  testWidgets('new child request reaches the parent inbox', (tester) async {
+    final childRepo = FakeChildRepository(
+      seed: const [
+        ChildProfile(
+          id: 'a',
+          parentUid: 'p1',
+          name: 'Bé An',
+          birthYear: 2016,
+          deviceUid: 'device-a',
+        ),
+      ],
+    );
+    final requestRepo = FakeRequestRepository();
+    addTearDown(childRepo.dispose);
+    addTearDown(requestRepo.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) =>
+                ChildrenProvider(repository: childRepo, parentUid: 'p1'),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => RequestsProvider(
+              children: childRepo,
+              requests: requestRepo,
+              parentUid: 'p1',
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Thông báo'));
+    await tester.pumpAndSettle();
+    await requestRepo.sendExtraTime(
+      childId: 'a',
+      minutes: 15,
+      reason: 'Bài tập',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yêu cầu mới'), findsOneWidget);
+    expect(find.text('Bé An xin thêm 15 phút.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('AppBar keeps distinct icons and full title on narrow screens', (
     tester,
   ) async {
