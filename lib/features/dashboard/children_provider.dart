@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../data/models/child_profile.dart';
+import '../../data/models/child_request.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/fake_child_repository.dart';
 import '../../data/repositories/firestore_child_repository.dart';
@@ -311,6 +312,7 @@ class ChildrenProvider extends ChangeNotifier {
                 _usageByChildId.remove(id);
               } else {
                 _usageByChildId[id] = usage;
+                _recordNearLimit(id, usage, day);
               }
               notifyListeners();
             },
@@ -323,6 +325,25 @@ class ChildrenProvider extends ChangeNotifier {
           );
     }
     return removedIds.isNotEmpty || addedIds.isNotEmpty;
+  }
+
+  void _recordNearLimit(String childId, ChildUsageToday usage, DateTime day) {
+    final now = _clock().toLocal();
+    if (usage.isFromCache ||
+        ChildRequest.dayKey(now) != ChildRequest.dayKey(day)) {
+      return;
+    }
+    final child = _children.where((child) => child.id == childId).firstOrNull;
+    final remaining = usage.remainingMinutes;
+    final allowed = usage.allowedMinutes;
+    if (child == null || remaining == null || allowed == null) return;
+    notifications.recordNearLimit(
+      childId: childId,
+      childName: child.name,
+      remainingMinutes: remaining,
+      allowedMinutes: allowed,
+      now: now,
+    );
   }
 
   void _onData(List<ChildProfile> children) {

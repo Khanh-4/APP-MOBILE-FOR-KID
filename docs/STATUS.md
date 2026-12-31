@@ -4,7 +4,7 @@
 
 ## Đang ở đâu
 
-- Cả 17 yêu cầu (FR-01 đến FR-17) đều đã có code trên `main`. Phần còn thiếu chính là hai loại thông báo của FR-16. Trạng thái từng yêu cầu: [`01-requirements.md`](01-requirements.md).
+- Cả 17 yêu cầu (FR-01 đến FR-17) đều đã có code. Trạng thái từng yêu cầu: [`01-requirements.md`](01-requirements.md).
 - Đã thử đạt trên điện thoại thật (Xiaomi): liên kết bằng quét QR, cấp quyền, PIN trên máy con, SOS (cả khi mất mạng), chia sẻ vị trí, service chạy qua đêm và tự chạy lại sau khi khởi động máy.
 - Trong các lần thử với điện thoại thật, máy phụ huynh vẫn là emulator.
 
@@ -22,10 +22,10 @@ Xếp theo thứ tự nên làm trước.
 
 ### Trân
 
-- [ ] FR-16: thông báo "con sắp hết giờ" và "có yêu cầu mới" trong hộp thông báo. Loại `ParentNoticeType.request` đã có nhưng mới dùng cho dữ liệu mẫu.
-- [ ] Đưa thẻ SOS lên đầu dashboard (`dashboard_screen.dart`). Hiện thẻ nằm trong khung của từng con nên phải cuộn mới thấy khi có nhiều con.
-- [ ] Màn vị trí ghi thêm ngày ở "Cập nhật lúc" (`child_location_screen.dart:85`). Hiện chỉ có giờ, vị trí của hôm qua trông như vừa cập nhật.
-- [ ] Máy con: sau khi SOS tự gửi xong nhờ có mạng lại, bỏ dòng "Chưa có mạng nên SOS chưa tới bố mẹ" (`child_sos_button.dart`).
+- [x] FR-16: hộp thông báo hiện khi còn 1–5 phút theo dữ liệu sử dụng đã đồng bộ và khi có yêu cầu chờ duyệt.
+- [x] Đưa thẻ SOS lên trước danh sách con trên dashboard, ưu tiên SOS mới nhất.
+- [x] Hiện ngày cùng giờ cập nhật vị trí gần nhất.
+- [x] Đổi trạng thái SOS đang chờ mạng thành đã gửi khi Firestore xác nhận.
 - [ ] Thử trên máy thật: mở app phụ huynh bằng vân tay; đi qua ranh giới vùng an toàn (có thể dùng app giả lập vị trí).
 
 ### Hợp

@@ -13,6 +13,7 @@ import '../pairing/child_avatars.dart';
 import '../reports/usage_report.dart';
 import '../reports/usage_report_screen.dart';
 import '../requests/requests_button.dart';
+import '../requests/requests_provider.dart';
 import '../settings/parent_access_gate.dart';
 import '../settings/parent_notifications_screen.dart';
 import '../settings/parent_security_screen.dart';
@@ -23,8 +24,43 @@ import 'children_provider.dart';
 /// Bản mẫu: danh sách con + nút Tạm dừng (FR-10) để minh họa luồng
 /// Repository → Provider → UI cho cả nhóm. Giao diện theo canvas
 /// "Trang chủ phụ huynh", gồm thông tin máy và số liệu sử dụng hôm nay.
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  RequestsProvider? _requests;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final requests = context.read<RequestsProvider?>();
+    if (identical(_requests, requests)) return;
+    _requests?.removeListener(_recordRequests);
+    _requests = requests;
+    requests?.addListener(_recordRequests);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _recordRequests();
+    });
+  }
+
+  void _recordRequests() {
+    final requests = _requests;
+    if (requests == null) return;
+    final inbox = context.read<ChildrenProvider>().notifications;
+    for (final item in requests.pending) {
+      inbox.recordRequest(item.request, item.child.name);
+    }
+  }
+
+  @override
+  void dispose() {
+    _requests?.removeListener(_recordRequests);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,23 +171,53 @@ class DashboardScreen extends StatelessWidget {
     if (state.children.isEmpty) {
       return const Center(child: Text('Chưa có con nào. Thêm con để bắt đầu.'));
     }
+    final alerts = [
+      for (final child in state.children)
+        if (state.sosFor(child.id) case final alert?)
+          (child: child, alert: alert),
+    ]..sort((a, b) => b.alert.sentAt.compareTo(a.alert.sentAt));
     return ListView.separated(
       // Chừa chỗ cho nút "Thêm con" nổi ở góc dưới.
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-      itemCount: state.children.length,
+      itemCount: alerts.length + state.children.length,
       separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (context, i) {
-        final child = state.children[i];
+        if (i < alerts.length) {
+          final (:child, :alert) = alerts[i];
+          return SosAlertCard(
+            childName: child.name,
+            alert: alert,
+            onViewLocation: alert.position == null
+                ? null
+                : () => _openLocation(context, child, alert),
+          );
+        }
+        final child = state.children[i - alerts.length];
         return _ChildCard(
           child: child,
           usageToday: state.usageTodayFor(child.id),
           usageStatusMessage: state.usageStatusMessageFor(child.id),
           usesDemoUsage: state.usesDemoUsage,
-          sosAlert: state.sosFor(child.id),
         );
       },
     );
   }
+}
+
+void _openLocation(
+  BuildContext context,
+  ChildProfile child, [
+  SosAlert? alert,
+]) {
+  final location = context.read<ChildrenProvider>().locationFor(child.id);
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider.value(
+        value: location,
+        child: ChildLocationScreen(childName: child.name, sosAlert: alert),
+      ),
+    ),
+  );
 }
 
 class _ChildCard extends StatelessWidget {
@@ -160,14 +226,12 @@ class _ChildCard extends StatelessWidget {
     required this.usageToday,
     required this.usageStatusMessage,
     required this.usesDemoUsage,
-    required this.sosAlert,
   });
 
   final ChildProfile child;
   final ChildUsageToday? usageToday;
   final String? usageStatusMessage;
   final bool usesDemoUsage;
-  final SosAlert? sosAlert;
 
   @override
   Widget build(BuildContext context) {
@@ -188,16 +252,6 @@ class _ChildCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (sosAlert case final alert?) ...[
-            SosAlertCard(
-              childName: child.name,
-              alert: alert,
-              onViewLocation: alert.position == null
-                  ? null
-                  : () => _openLocation(context, alert),
-            ),
-            const SizedBox(height: 12),
-          ],
           Row(
             children: [
               // Hợp (FR-03): avatar đã chọn, hoặc chữ cái đầu của tên.
@@ -257,24 +311,12 @@ class _ChildCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => _openLocation(context),
+              onPressed: () => _openLocation(context, child),
               icon: const Icon(Icons.location_on_outlined),
               label: const Text('Xem vị trí'),
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  void _openLocation(BuildContext context, [SosAlert? alert]) {
-    final location = context.read<ChildrenProvider>().locationFor(child.id);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: location,
-          child: ChildLocationScreen(childName: child.name, sosAlert: alert),
-        ),
       ),
     );
   }
