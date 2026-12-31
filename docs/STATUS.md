@@ -1,11 +1,11 @@
 # Tiến độ và việc tiếp theo
 
-> Cập nhật ngày 30/12/2026, sau PR 42. Pull `main` về thì đọc file này trước. Làm xong việc nào thì đánh dấu hoặc xóa dòng đó trong cùng PR.
+> Cập nhật ngày 31/12/2026, sau PR 45. Pull `main` về thì đọc file này trước. Làm xong việc nào thì đánh dấu hoặc xóa dòng đó trong cùng PR.
 
 ## Đang ở đâu
 
 - Cả 17 yêu cầu (FR-01 đến FR-17) đều đã có code. Trạng thái từng yêu cầu: [`01-requirements.md`](01-requirements.md).
-- Đã thử đạt trên điện thoại thật (Xiaomi): liên kết bằng quét QR, cấp quyền, PIN trên máy con, SOS (cả khi mất mạng), chia sẻ vị trí, service chạy qua đêm và tự chạy lại sau khi khởi động máy.
+- Đã thử đạt trên điện thoại thật (Xiaomi): liên kết bằng quét QR, cấp quyền, PIN trên máy con, SOS (cả khi mất mạng), chia sẻ vị trí, đồng bộ mỗi phút, service chạy qua đêm, tự chạy lại và khóa app bị chặn sau khi khởi động máy.
 - Trong các lần thử với điện thoại thật, máy phụ huynh vẫn là emulator.
 
 ## Sau khi pull về
@@ -26,6 +26,7 @@ Xếp theo thứ tự nên làm trước.
 - [x] Đưa thẻ SOS lên trước danh sách con trên dashboard, ưu tiên SOS mới nhất.
 - [x] Hiện ngày cùng giờ cập nhật vị trí gần nhất.
 - [x] Đổi trạng thái SOS đang chờ mạng thành đã gửi khi Firestore xác nhận.
+- [ ] Máy con: khi mất mạng, nút SOS bị khóa ở "Đang gửi SOS…" tới lúc có mạng lại (`child_sos_button.dart`). Mở lại nút khi SOS đã vào hàng chờ, để con gửi thêm được vị trí mới.
 - [ ] Thử trên máy thật: mở app phụ huynh bằng vân tay; đi qua ranh giới vùng an toàn (có thể dùng app giả lập vị trí).
 
 ### Hợp
@@ -38,7 +39,7 @@ Xếp theo thứ tự nên làm trước.
 ### Khánh
 
 - [ ] NFR-05: đo pin trọn một ngày dùng bình thường.
-- [ ] NFR-03: thử màn khóa của app bị chặn ngay sau khi khởi động lại máy.
+- [x] NFR-03: đã thử màn khóa sau khi khởi động lại máy: hiện sau 32 giây kể từ lúc mở khóa.
 - [x] FR-05: chu kỳ đồng bộ đã đổi từ 2 phút xuống 1 phút như yêu cầu.
 
 ### Cả nhóm
@@ -51,6 +52,6 @@ Xếp theo thứ tự nên làm trước.
 ## Giới hạn đã biết (nên ghi vào báo cáo)
 
 - Con xóa dữ liệu hoặc gỡ KidTime thì thoát mọi giới hạn. Phụ huynh chỉ thấy máy mất kết nối sau 45 phút.
-- Từ lúc bật máy tới khi service chạy lại (khoảng 40 giây sau khi mở khóa), KidTime chưa chặn được app nào.
+- Từ lúc bật máy tới khi service chạy lại (khoảng 30–40 giây sau khi mở khóa), KidTime chưa chặn được app nào.
 - Con phải tự bấm chia sẻ vị trí, và bấm lại sau khi mở lại app.
 - Thông báo cho phụ huynh chỉ hiện khi app đang mở, chưa có thông báo đẩy.
