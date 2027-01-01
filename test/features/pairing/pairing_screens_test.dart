@@ -3,16 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kidtime/core/routes.dart';
 import 'package:kidtime/data/local/device_store.dart';
 import 'package:kidtime/data/models/app_user.dart';
+import 'package:kidtime/data/models/child_profile.dart';
 import 'package:kidtime/data/repositories/auth_repository.dart';
 import 'package:kidtime/data/repositories/child_repository.dart';
 import 'package:kidtime/data/repositories/fake_auth_repository.dart';
 import 'package:kidtime/data/repositories/fake_child_repository.dart';
 import 'package:kidtime/data/repositories/pairing_repository.dart';
+import 'package:kidtime/data/repositories/rules_repository.dart';
 import 'package:kidtime/features/auth/auth_state_provider.dart';
 import 'package:kidtime/features/pairing/add_child_screen.dart';
 import 'package:kidtime/features/pairing/child_pairing_gate.dart';
 import 'package:kidtime/features/pairing/pairing_qr_screen.dart';
 import 'package:kidtime/features/pairing/pairing_scan_screen.dart';
+import 'package:kidtime/features/rules/rules_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -25,8 +28,8 @@ void main() {
 
   // Tạo repository NGAY TRONG thân testWidgets (không trong setUp): stream của
   // chúng phải thuộc vùng thời gian giả thì tester.pump() mới chạy tới.
-  void createRepos({bool signedIn = true}) {
-    children = FakeChildRepository(seed: const []);
+  void createRepos({bool signedIn = true, List<ChildProfile> seed = const []}) {
+    children = FakeChildRepository(seed: seed);
     pairing = FakePairingRepository(
       onComplete: (code) => children.markPaired(
         code.childId,
@@ -37,12 +40,17 @@ void main() {
     auth = FakeAuthRepository(signedIn: signedIn ? parent : null);
   }
 
-  Widget app({required Widget home, DeviceStore? store}) {
+  Widget app({
+    required Widget home,
+    DeviceStore? store,
+    WidgetBuilder? rulesScreen,
+  }) {
     return MultiProvider(
       providers: [
         Provider<AuthRepository>.value(value: auth),
         Provider<ChildRepository>.value(value: children),
         Provider<PairingRepository>.value(value: pairing),
+        Provider<RulesRepository>(create: (_) => FakeRulesRepository()),
         Provider<DeviceStore>.value(value: store ?? MemoryDeviceStore()),
         // Tạo ngay để phiên đăng nhập sẵn sàng như khi đi qua ParentGate.
         ChangeNotifierProvider(
@@ -55,8 +63,9 @@ void main() {
         routes: {
           AppRoutes.addChild: AddChildScreen.route,
           AppRoutes.pairChild: PairingQrScreen.route,
-          AppRoutes.childRules: (context) =>
-              const Scaffold(body: Text('rules screen')),
+          AppRoutes.childRules:
+              rulesScreen ??
+              (context) => const Scaffold(body: Text('rules screen')),
         },
       ),
     );
@@ -115,6 +124,105 @@ void main() {
     await tester.tap(find.text('Đặt luật cho con'));
     await tester.pumpAndSettle();
     expect(find.text('rules screen'), findsOneWidget);
+  });
+
+  const paired = ChildProfile(
+    id: 'c1',
+    parentUid: 'p1',
+    name: 'Bé An',
+    birthYear: 2016,
+    deviceUid: 'old-device',
+    deviceName: 'Samsung A15',
+  );
+
+  // Mở màn Luật thật của con đã liên kết rồi bấm "Liên kết máy khác".
+  Future<void> openRelink(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    createRepos(seed: const [paired]);
+    await tester.pumpWidget(
+      app(
+        rulesScreen: RulesScreen.route,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.pushNamed(
+              context,
+              AppRoutes.childRules,
+              arguments: paired,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liên kết máy khác'));
+    await tester.pumpAndSettle();
+    expect(find.text('Liên kết máy khác?'), findsOneWidget);
+    expect(pairing.codeOf('AAAAA2'), isNull, reason: 'asks before any code');
+  }
+
+  Future<String?> currentDevice() async =>
+      (await children.watchChildren('p1').first).single.deviceUid;
+
+  testWidgets('parent links another device to an existing child', (
+    tester,
+  ) async {
+    await openRelink(tester);
+    await tester.tap(find.text('Tiếp tục'));
+    await pumpUntil(tester, find.byType(QrImageView));
+    expect(await currentDevice(), 'old-device');
+
+    await pairing.claimCode(
+      code: 'AAAAA2',
+      deviceUid: 'new-device',
+      deviceName: 'Xiaomi',
+    );
+    await pumpUntil(tester, find.text('Đã liên kết máy của Bé An'));
+
+    expect(await currentDevice(), 'new-device');
+    expect(find.text('Xiaomi'), findsOneWidget);
+    // Màn Luật đã mở sẵn bên dưới: không mở chồng thêm màn thứ hai.
+    expect(find.text('Đặt luật cho con'), findsNothing);
+    await tester.tap(find.text('Xong'));
+    await tester.pumpAndSettle();
+    expect(find.text('Luật của Bé An'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('declining to link another device creates no code', (
+    tester,
+  ) async {
+    await openRelink(tester);
+    await tester.tap(find.text('Hủy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Luật của Bé An'), findsOneWidget);
+    expect(pairing.codeOf('AAAAA2'), isNull);
+    expect(await currentDevice(), 'old-device');
+  });
+
+  testWidgets('leaving the QR screen keeps the old device linked', (
+    tester,
+  ) async {
+    await openRelink(tester);
+    await tester.tap(find.text('Tiếp tục'));
+    await pumpUntil(tester, find.byType(QrImageView));
+    expect(pairing.codeOf('AAAAA2'), isNotNull);
+    // Chờ chuyển màn xong; vòng xoay quay mãi nên không dùng pumpAndSettle.
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.pageBack();
+    await pumpUntil(tester, find.text('Luật của Bé An'));
+    await tester.pumpAndSettle();
+
+    expect(pairing.codeOf('AAAAA2'), isNull);
+    expect(await currentDevice(), 'old-device');
   });
 
   testWidgets('add child form requires a name and a birth year', (

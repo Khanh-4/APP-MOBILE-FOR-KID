@@ -48,6 +48,8 @@ void main() {
 
     expect(provider.status, ParentPairingStatus.paired);
     expect(provider.pairedDeviceName, 'Samsung');
+    expect(provider.pairedChild?.id, 'c1');
+    expect(provider.pairedChild?.deviceUid, 'd1');
     expect(repo.codeOf(code), isNull, reason: 'code is deleted after pairing');
     expect(await repo.isPairedWith(childId: 'c1', deviceUid: 'd1'), isTrue);
   });

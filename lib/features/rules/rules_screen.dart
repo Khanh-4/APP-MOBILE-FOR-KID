@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/child_profile.dart';
@@ -107,6 +108,10 @@ class RulesScreen extends StatelessWidget {
                   _BlockedSection(rules: state.draft),
                   const SizedBox(height: 16),
                   _ScheduleSection(rules: state.draft),
+                  if (child.isPaired) ...[
+                    const SizedBox(height: 16),
+                    _DeviceSection(child: child),
+                  ],
                 ],
               ),
         bottomNavigationBar: SafeArea(
@@ -439,6 +444,58 @@ class _ScheduleSection extends StatelessWidget {
           },
           icon: const Icon(Icons.add),
           label: const Text('Thêm khung giờ'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Con đổi điện thoại hoặc cài lại app: liên kết máy mới vào hồ sơ đã có
+/// (FR-03). Hồ sơ giữ nguyên id nên luật và thống kê cũ không mất.
+class _DeviceSection extends StatelessWidget {
+  const _DeviceSection({required this.child});
+
+  final ChildProfile child;
+
+  Future<void> _relink(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Liên kết máy khác?'),
+        content: Text(
+          'Máy mới quét mã xong sẽ thay cho máy đang liên kết. '
+          'Luật và thống kê các ngày trước của ${child.name} vẫn giữ nguyên.'
+          '\n\n'
+          'Từ lúc đó máy cũ không nhận luật mới nữa. Nếu bạn thoát trước khi '
+          'máy mới quét mã thì máy cũ vẫn liên kết như bình thường.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Tiếp tục'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await Navigator.pushNamed(context, AppRoutes.pairChild, arguments: child);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Section(
+      icon: Icons.phone_android,
+      title: 'Máy của con',
+      subtitle: 'Con đổi điện thoại hoặc cài lại app thì liên kết lại ở đây.',
+      children: [
+        TextButton.icon(
+          onPressed: () => _relink(context),
+          icon: const Icon(Icons.qr_code_2),
+          label: const Text('Liên kết máy khác'),
         ),
       ],
     );
