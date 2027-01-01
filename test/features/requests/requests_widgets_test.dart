@@ -132,6 +132,22 @@ void main() {
     expect(find.byType(RequestsScreen), findsOneWidget);
   });
 
+  testWidgets('the new request notice hides by itself', (tester) async {
+    final r = repos();
+    await pumpDashboardBar(tester, r);
+
+    await r.requests.sendExtraTime(childId: 'a', minutes: 15, reason: 'x');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Bé An xin thêm 15 phút'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Bé An xin thêm 15 phút'), findsNothing);
+    // Yêu cầu vẫn còn chờ duyệt ở chuông.
+    expect(find.text('1'), findsOneWidget);
+  });
+
   testWidgets('the child\'s form sends the request for the paired child', (
     tester,
   ) async {
