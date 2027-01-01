@@ -58,6 +58,8 @@ class _RequestsButtonState extends State<RequestsButton> {
         SnackBar(
           content: Text(RequestsScreen.describe(item)),
           duration: const Duration(seconds: 6),
+          // SnackBar có nút bấm mặc định không tự ẩn.
+          persist: false,
           action: SnackBarAction(
             label: 'Xem',
             onPressed: () => RequestsButton.open(context, provider),
