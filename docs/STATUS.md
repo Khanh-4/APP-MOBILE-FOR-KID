@@ -26,7 +26,7 @@ Xếp theo thứ tự nên làm trước.
 - [x] Đưa thẻ SOS lên trước danh sách con trên dashboard, ưu tiên SOS mới nhất.
 - [x] Hiện ngày cùng giờ cập nhật vị trí gần nhất.
 - [x] Đổi trạng thái SOS đang chờ mạng thành đã gửi khi Firestore xác nhận.
-- [ ] Máy con: khi mất mạng, nút SOS bị khóa ở "Đang gửi SOS…" tới lúc có mạng lại (`child_sos_button.dart`). Mở lại nút khi SOS đã vào hàng chờ, để con gửi thêm được vị trí mới.
+- [x] Máy con: mở lại nút SOS khi bản tin đã vào hàng chờ mất mạng, để con có thể gửi thêm vị trí mới. Trạng thái hiển thị theo lần gửi gần nhất.
 - [ ] Thử trên máy thật: mở app phụ huynh bằng vân tay; đi qua ranh giới vùng an toàn (có thể dùng app giả lập vị trí).
 
 ### Hợp
