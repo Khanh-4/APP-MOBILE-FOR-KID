@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +10,9 @@ import 'firestore_child_sos.dart';
 
 /// FR-14 entry point on the child's home screen.
 class ChildSosButton extends StatefulWidget {
-  const ChildSosButton({super.key});
+  const ChildSosButton({super.key, this.sender});
+
+  final FirestoreChildSos? sender;
 
   @override
   State<ChildSosButton> createState() => _ChildSosButtonState();
@@ -22,6 +22,7 @@ class _ChildSosButtonState extends State<ChildSosButton> {
   String? _status;
   bool _failed = false;
   bool _sending = false;
+  int _latestSend = 0;
 
   Future<void> _send() async {
     if (_sending) return;
@@ -29,6 +30,7 @@ class _ChildSosButtonState extends State<ChildSosButton> {
     if (child != null &&
         context.read<ChildDeviceRepository?>()
             is FirestoreChildDeviceRepository) {
+      final send = ++_latestSend;
       setState(() {
         _sending = true;
         _failed = false;
@@ -37,18 +39,28 @@ class _ChildSosButtonState extends State<ChildSosButton> {
       String message;
       var failed = false;
       try {
-        final position = await FirestoreChildSos().send(child.childId);
+        final position = await (widget.sender ?? FirestoreChildSos()).send(
+          child.childId,
+          onQueued: () {
+            if (!mounted || send != _latestSend) return;
+            setState(() {
+              _sending = false;
+              _failed = true;
+              _status =
+                  'Chưa có mạng nên SOS chưa tới bố mẹ. '
+                  'Máy sẽ tự gửi khi có mạng lại.';
+            });
+          },
+        );
         message = position == null
             ? 'Đã gửi SOS. Chưa lấy được vị trí.'
             : 'Đã gửi SOS kèm vị trí.\nVị trí khi gửi: ${position.coordinates}';
-      } on TimeoutException {
-        failed = true;
-        message = 'Chưa có mạng nên SOS chưa tới bố mẹ. Máy sẽ tự gửi khi có mạng lại.';
       } catch (_) {
         failed = true;
         message = 'Chưa gửi được SOS. Kiểm tra kết nối rồi thử lại.';
       }
-      if (!mounted) return;
+      // An earlier queued SOS can finish while a newer SOS is in progress.
+      if (!mounted || send != _latestSend) return;
       setState(() {
         _sending = false;
         _failed = failed;

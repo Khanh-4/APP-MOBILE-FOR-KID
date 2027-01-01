@@ -1,9 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidtime/data/models/child_request.dart';
 import 'package:kidtime/features/settings/parent_notifications.dart';
 import 'package:kidtime/features/settings/parent_notifications_screen.dart';
 
 void main() {
+  test('creates one near-limit alert per child, allowance and day', () {
+    final inbox = ParentNotifications(isDemo: false);
+    addTearDown(inbox.dispose);
+    final now = DateTime(2026, 12, 30, 19);
+    void record(int remaining, {int allowance = 60, DateTime? at}) {
+      inbox.recordNearLimit(
+        childId: 'an',
+        childName: 'Bé An',
+        remainingMinutes: remaining,
+        allowedMinutes: allowance,
+        now: at ?? now,
+      );
+    }
+
+    record(6);
+    record(0);
+    expect(inbox.notices, isEmpty);
+    record(5);
+    final alert = inbox.notices.single;
+    expect(alert.message, 'Bé An còn 5 phút sử dụng hôm nay.');
+    inbox.markRead(alert.id);
+    record(4);
+    expect(inbox.unreadCount, 0);
+    record(5, allowance: 75);
+    record(5, at: now.add(const Duration(days: 1)));
+    expect(inbox.unreadCount, 2);
+  });
+
+  test('adds each confirmed pending request only once', () {
+    final inbox = ParentNotifications(isDemo: false);
+    addTearDown(inbox.dispose);
+    final now = DateTime(2026, 12, 30, 19);
+    inbox.recordRequest(
+      const ChildRequest(
+        id: 'r1',
+        childId: 'an',
+        type: RequestType.extraTime,
+        minutes: 15,
+      ),
+      'Bé An',
+    );
+    expect(inbox.notices, isEmpty);
+    final request = ChildRequest(
+      id: 'r1',
+      childId: 'an',
+      type: RequestType.extraTime,
+      minutes: 15,
+      createdAt: now,
+    );
+    inbox.recordRequest(request, 'Bé An');
+    final alert = inbox.notices.single;
+    expect(alert.type, ParentNoticeType.request);
+    expect(alert.message, 'Bé An xin thêm 15 phút.');
+    inbox.markRead(alert.id);
+    inbox.recordRequest(request, 'Bé An');
+    expect(inbox.unreadCount, 0);
+  });
+
   test('only alerts after 45 minutes and deduplicates the same outage', () {
     final inbox = ParentNotifications(isDemo: false);
     addTearDown(inbox.dispose);

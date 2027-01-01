@@ -21,6 +21,13 @@ class CloudSyncTest {
         assertTrue(CloudSync.shouldSync(t0 + CloudSync.INTERVAL_MS, t0, day, day))
     }
 
+    /** FR-05: khi có mạng, số phút lên Firestore ít nhất mỗi phút một lần. */
+    @Test
+    fun syncsAtLeastOnceAMinute() {
+        val day = "2026-12-20"
+        assertTrue(CloudSync.shouldSync(t0 + 60_000L, t0, day, day))
+    }
+
     @Test
     fun aNewDaySyncsRightAway() {
         assertTrue(CloudSync.shouldSync(t0 + 1_000, t0, "2026-12-21", "2026-12-20"))
